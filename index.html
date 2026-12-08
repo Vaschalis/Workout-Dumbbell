@@ -69,6 +69,17 @@
     .bottom-nav-safe {
       padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
     }
+
+    /* Animasi SVG Biomekanik Halus */
+    @keyframes pulseMuscle {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.95; transform: scale(1.06); }
+    }
+    .muscle-glow {
+      animation: pulseMuscle 1.8s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
   </style>
 </head>
 <body class="bg-navy-950 text-slate-100 font-sans antialiased selection:bg-teal-500 selection:text-navy-950">
@@ -95,18 +106,18 @@
           </div>
           <div>
             <h1 class="text-base font-extrabold tracking-tight text-white leading-none">DumbbellFit</h1>
-            <p class="text-[11px] text-teal-400 font-medium mt-0.5">Program 5x Seminggu</p>
-          </div>
+        <!-- Tombol Ganti Mode: Tanpa Bench vs Dengan Bench vs Mode Gym -->
+        <div id="modeSwitcher" class="flex items-center gap-1 bg-navy-950 p-1 rounded-xl border border-slate-800" role="group" aria-label="Pilih Mode Latihan">
+          <button id="modeBtn-noBench" onclick="setWorkoutMode('noBench')" class="tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all bg-teal-500 text-navy-950 shadow-sm">
+            Tanpa Bench
+          </button>
+          <button id="modeBtn-withBench" onclick="setWorkoutMode('withBench')" class="tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-400 hover:text-slate-200">
+            + Bench
+          </button>
+          <button id="modeBtn-gym" onclick="setWorkoutMode('gym')" class="tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-400 hover:text-slate-200">
+            Mode Gym
+          </button>
         </div>
-
-        <!-- Tombol Ganti Mode: Tanpa Bench vs Dengan Bench -->
-        <button id="modeToggleBtn" onclick="toggleWorkoutMode()" class="tap-scale flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 text-xs font-semibold text-slate-200 shadow-sm">
-          <span id="modeIcon" class="w-2 h-2 rounded-full bg-teal-400"></span>
-          <span id="modeLabel">Tanpa Bench</span>
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>
-          </svg>
-        </button>
       </div>
 
       <!-- Baris Progres Mingguan Ringkas -->
@@ -247,6 +258,94 @@
       </div>
     </div>
 
+    <!-- ==================== MODAL ILUSTRASI & PANDUAN GERAKAN ==================== -->
+    <div id="exerciseGuideModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeExerciseGuideModal(event)">
+      <div class="bg-navy-850 border-t sm:border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+        <!-- Header Modal -->
+        <div class="px-5 pt-4 pb-3 border-b border-slate-800 flex items-start justify-between gap-3 bg-navy-900/90 shrink-0">
+          <div class="min-w-0">
+            <div id="guideModalBadges" class="flex flex-wrap items-center gap-1.5 mb-1.5"></div>
+            <h3 id="guideModalTitle" class="text-base font-extrabold text-white leading-snug">Nama Gerakan</h3>
+            <p id="guideModalProp" class="text-xs text-teal-400 font-medium mt-0.5">Alat / Posisi</p>
+          </div>
+          <button onclick="closeExerciseGuideModal()" class="tap-scale p-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-400 hover:text-white shrink-0 border border-slate-700" aria-label="Tutup Ilustrasi">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Konten Scrollable -->
+        <div id="guideModalBody" class="p-5 overflow-y-auto space-y-4">
+          <!-- Area Kanvas Ilustrasi SVG -->
+          <div class="rounded-2xl bg-gradient-to-b from-navy-950 to-navy-900 border border-slate-800 p-3 relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span id="guidePosePhaseLabel" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-500/30 text-[11px] font-bold text-teal-300">
+                <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+                <span>Simulasi Gerakan Aktif</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-rose-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Otot Target
+              </span>
+            </div>
+
+            <!-- Wadah SVG -->
+            <div id="guideSvgStage" class="w-full h-52 flex items-center justify-center rounded-xl bg-navy-950/70 border border-slate-800/80 overflow-hidden">
+              <!-- SVG dirender dinamis via JS -->
+            </div>
+
+            <!-- Kontrol Animasi & Fase Gerakan -->
+            <div class="mt-3 grid grid-cols-3 gap-2">
+              <button id="guideToggleAnimBtn" onclick="toggleGuideAnimation()" class="tap-scale py-2 px-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow">
+                <span id="guideAnimIcon">⏸</span>
+                <span id="guideAnimText">Jeda</span>
+              </button>
+              <button id="guidePoseStartBtn" onclick="setGuideStaticPhase(0)" class="tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700">
+                1. Posisi Awal
+              </button>
+              <button id="guidePosePeakBtn" onclick="setGuideStaticPhase(1)" class="tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700">
+                2. Puncak Gerak
+              </button>
+            </div>
+          </div>
+
+          <!-- Panduan Langkah demi Langkah -->
+          <div class="space-y-2.5">
+            <div class="rounded-2xl bg-navy-900/90 border border-slate-800 p-3.5">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-5 h-5 rounded-lg bg-sky-500/20 text-sky-300 font-mono text-xs font-bold flex items-center justify-center">1</span>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Posisi Awal (Setup)</h4>
+              </div>
+              <p id="guideStepSetup" class="text-xs text-slate-300 leading-relaxed pl-7"></p>
+            </div>
+
+            <div class="rounded-2xl bg-navy-900/90 border border-slate-800 p-3.5">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-5 h-5 rounded-lg bg-teal-500/20 text-teal-300 font-mono text-xs font-bold flex items-center justify-center">2</span>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-teal-300">Eksekusi & Napas</h4>
+              </div>
+              <p id="guideStepExec" class="text-xs text-slate-300 leading-relaxed pl-7"></p>
+            </div>
+
+            <div class="rounded-2xl bg-navy-900/90 border border-slate-800 p-3.5">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-5 h-5 rounded-lg bg-purple-500/20 text-purple-300 font-mono text-xs font-bold flex items-center justify-center">3</span>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-purple-300">Fokus Kontraksi Otot</h4>
+              </div>
+              <p id="guideStepFocus" class="text-xs text-slate-300 leading-relaxed pl-7"></p>
+            </div>
+
+            <!-- Kesalahan Umum -->
+            <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3.5">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-sm">⚠️</span>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-rose-300">Hindari Kesalahan Ini</h4>
+              </div>
+              <p id="guideStepAvoid" class="text-xs text-rose-100/90 leading-relaxed pl-6"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toastNotification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
       <div class="bg-slate-900 border border-teal-500/40 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold">
@@ -260,7 +359,7 @@
   <!-- ==================== JAVASCRIPT LOGIKA APLIKASI ==================== -->
   <script>
     // =========================================================================
-    // 1. DATA JADWAL LENGKAP (DUMBBELL TANPA BENCH & DUMBBELL + BENCH)
+    // 1. DATA JADWAL LENGKAP (TANPA BENCH, DUMBBELL + BENCH & MODE GYM)
     // =========================================================================
     const SCHEDULE_DATA = [
       {
@@ -276,6 +375,7 @@
             id: 'sen-1',
             category: 'Otot Besar',
             muscle: 'Dada (Chest)',
+            animType: 'benchPress',
             sets: 4,
             reps: '8–12',
             restSec: 120,
@@ -283,18 +383,36 @@
             noBench: {
               name: 'Dumbbell Floor Press',
               prop: 'Lantai / Matras',
-              tip: 'Berbaring di matras, turunkan siku sampai menyentuh lantai lalu dorong kuat ke atas.'
+              tip: 'Berbaring di matras, turunkan siku sampai menyentuh lantai lalu dorong kuat ke atas.',
+              setup: 'Berbaring telentang di atas matras dengan lutut ditekuk dan telapak kaki menapak lantai. Pegang sepasang dumbbell lurus di atas dada.',
+              exec: 'Tarik napas sambil menurunkan lengan atas secara terkontrol hingga siku belakang menyentuh matras ringan, lalu buang napas dan dorong dumbbell kembali ke atas.',
+              focus: 'Rasakan dorongan kuat dari otot dada tengah dan triceps saat lengan mulai menekan dari titik bawah.',
+              avoid: 'Jangan memantulkan siku dengan keras ke lantai atau melebarkan siku 90° sejajar bahu (jaga sudut siku sekitar 45° dari badan).'
             },
             withBench: {
               name: 'Flat Dumbbell Bench Press',
               prop: 'Flat Bench',
-              tip: 'Turunkan dumbbell sejajar dada untuk rentang gerak penuh, dorong stabil ke atas.'
+              tip: 'Turunkan dumbbell sejajar dada untuk rentang gerak penuh, dorong stabil ke atas.',
+              setup: 'Berbaring rata di atas bench, rapatkan sedikit tulang belikat ke sandaran, dan kaki menapak kokoh di lantai.',
+              exec: 'Turunkan dumbbell perlahan hingga sejajar sisi dada luar, tahan sejenak, lalu dorong kembali ke atas hingga kedua dumbbell hampir bertemu.',
+              focus: 'Fokus pada regangan dada saat posisi bawah dan kontraksi penuh saat lengan lurus di atas.',
+              avoid: 'Jangan mengangkat bokong dari bench atau membenturkan kedua dumbbell secara keras di titik teratas.'
+            },
+            gym: {
+              name: 'Barbell / Dumbbell Bench Press',
+              prop: 'Flat Bench + Barbell/DB',
+              tip: 'Turunkan bar/dumbbell terkontrol ke dada bawah, kaki menapak kuat di lantai, dorong naik.',
+              setup: 'Berbaring di flat bench dengan mata tepat di bawah bar, genggam bar sedikit lebih lebar dari bahu, dan kunci belikat.',
+              exec: 'Tarik napas, turunkan bar terkontrol menyentuh garis dada tengah/bawah, lalu dorong naik secara eksplosif sambil membuang napas.',
+              focus: 'Gunakan otot dada sebagai penggerak utama dengan menjaga pergelangan tangan tetap lurus di atas siku.',
+              avoid: 'Jangan memantulkan beban di dada atau menurunkan beban ke arah leher/bahu atas.'
             }
           },
           {
             id: 'sen-2',
             category: 'Otot Besar',
             muscle: 'Punggung (Back)',
+            animType: 'singleRow',
             sets: 4,
             reps: '8–12 / sisi',
             restSec: 90,
@@ -302,18 +420,36 @@
             noBench: {
               name: 'Single-Arm Dumbbell Row',
               prop: 'Tumpu Kursi / Paha',
-              tip: 'Satu tangan bertumpu pada kursi kokoh/paha, tarik dumbbell ke arah pinggul.'
+              tip: 'Satu tangan bertumpu pada kursi kokoh/paha, tarik dumbbell ke arah pinggul.',
+              setup: 'Condongkan tubuh ke depan dengan punggung lurus, letakkan tangan kiri di atas kursi kokoh/paha, tangan kanan memegang dumbbell menggantung.',
+              exec: 'Buang napas sambil menarik siku kanan menyusuri sisi badan ke arah pinggul, tahan 1 detik di atas, lalu turunkan perlahan.',
+              focus: 'Bayangkan siku Anda yang menarik beban ke belakang untuk mengaktifkan otot sayap punggung (lats).',
+              avoid: 'Jangan memutar pinggang atau membungkukkan punggung bawah saat beban terasa berat.'
             },
             withBench: {
               name: 'Single-Arm Bench Dumbbell Row',
               prop: 'Flat Bench',
-              tip: 'Satu lutut dan tangan bertumpu di bench, punggung lurus, tarik siku ke belakang.'
+              tip: 'Satu lutut dan tangan bertumpu di bench, punggung lurus, tarik siku ke belakang.',
+              setup: 'Letakkan lutut kiri dan telapak tangan kiri di atas flat bench sehingga punggung sejajar lantai, kaki kanan menapak di samping.',
+              exec: 'Tarik dumbbell kanan membentuk jalur melengkung ke arah pinggul luar, lalu turunkan dengan kontrol penuh hingga bahu sedikit meregang.',
+              focus: 'Rasakan tarikan pada otot punggung lebar (lats) dan punggung tengah tanpa bantuan ayunan tubuh.',
+              avoid: 'Jangan menarik dumbbell lurus ke dada atas karena hanya akan membebani biceps dan bahu.'
+            },
+            gym: {
+              name: 'Lat Pulldown / Pull-Up',
+              prop: 'Cable Pulldown / Pull-Up Bar',
+              tip: 'Tarik bar ke arah dada atas sambil mengaktifkan otot lats, tahan 1 detik lalu kontrol naik.',
+              setup: 'Duduk tegak dengan paha terkunci di bantalan mesin, genggam bar lebih lebar dari bahu, dan busungkan sedikit dada.',
+              exec: 'Tarik bar turun menuju dada atas sambil menurunkan bahu dan mengarahkan siku ke lantai, lalu kembalikan ke atas secara terkontrol.',
+              focus: 'Fokus menarik menggunakan siku ke arah pinggul agar otot lats bekerja maksimal.',
+              avoid: 'Jangan mengayunkan badan terlalu jauh ke belakang seperti gerakan mendayung.'
             }
           },
           {
             id: 'sen-3',
             category: 'Otot Besar',
             muscle: 'Dada Atas',
+            animType: 'inclinePress',
             sets: 3,
             reps: '10–15',
             restSec: 90,
@@ -321,18 +457,36 @@
             noBench: {
               name: 'Incline Push-Up / Dumbbell Squeeze Press',
               prop: 'Kursi / Lantai',
-              tip: 'Rapatkan dua dumbbell di tengah dada dan tekan saling mendorong sambil naik-turun.'
+              tip: 'Rapatkan dua dumbbell di tengah dada dan tekan saling mendorong sambil naik-turun.',
+              setup: 'Berbaring di lantai dengan lutut ditekuk, pegang dua dumbbell dan rapatkan sisi dalam kedua dumbbell tepat di atas dada.',
+              exec: 'Tekan kedua dumbbell saling beradu secara konstan sambil mendorongnya lurus ke atas, lalu turunkan kembali ke dada.',
+              focus: 'Tekanan ke arah dalam menjaga ketegangan terus-menerus pada dada bagian dalam dan atas.',
+              avoid: 'Jangan mengendurkan tekanan antar kedua dumbbell saat mengangkat maupun menurunkan beban.'
             },
             withBench: {
               name: 'Incline Dumbbell Bench Press',
               prop: 'Incline Bench 30–45°',
-              tip: 'Atur sandaran bench 30–45 derajat untuk menargetkan serat dada bagian atas.'
+              tip: 'Atur sandaran bench 30–45 derajat untuk menargetkan serat dada bagian atas.',
+              setup: 'Atur kemiringan bench 30–45 derajat, duduk bersandar penuh dengan kaki menapak lantai dan dumbbell di atas dada atas.',
+              exec: 'Turunkan dumbbell perlahan ke samping dada bagian atas dengan siku membentuk sudut 45°, lalu dorong ke atas.',
+              focus: 'Rasakan peregangan dan dorongan di area dada atas tepat di bawah tulang selangka.',
+              avoid: 'Jangan mengatur sandaran terlalu tegak (>60°) karena beban akan berpindah ke bahu depan.'
+            },
+            gym: {
+              name: 'Incline Dumbbell / Machine Chest Press',
+              prop: 'Incline Bench / Chest Machine',
+              tip: 'Fokus mendorong dengan dada atas pada sudut 30° agar bahu depan tidak mengambil alih.',
+              setup: 'Atur kursi mesin atau incline bench agar pegangan sejajar dengan dada bagian atas.',
+              exec: 'Dorong pegangan ke depan/atas hingga lengan hampir lurus tanpa mengunci siku keras, lalu kembali perlahan.',
+              focus: 'Jaga dada tetap membusung dan bahu menempel di sandaran sepanjang gerakan.',
+              avoid: 'Jangan mengangkat bahu maju ke depan di akhir dorongan.'
             }
           },
           {
             id: 'sen-4',
             category: 'Otot Besar',
             muscle: 'Punggung Tengah',
+            animType: 'bentRow',
             sets: 3,
             reps: '10–12',
             restSec: 90,
@@ -340,18 +494,36 @@
             noBench: {
               name: 'Two-Arm Bent-Over Dumbbell Row',
               prop: 'Berdiri',
-              tip: 'Condongkan badan 45 derajat, kunci core, tarik kedua dumbbell bersamaan ke perut.'
+              tip: 'Condongkan badan 45 derajat, kunci core, tarik kedua dumbbell bersamaan ke perut.',
+              setup: 'Berdiri selebar bahu, tekuk lutut sedikit, dorong pinggul ke belakang hingga torso condong 45° dengan punggung lurus.',
+              exec: 'Tarik kedua dumbbell secara bersamaan ke arah perut bawah sambil merapatkan tulang belikat, tahan 1 detik, lalu turunkan.',
+              focus: 'Fokus menyatukan tulang belikat di tengah punggung saat beban mencapai titik teratas.',
+              avoid: 'Jangan membulatkan punggung bawah atau menyentakkan kepala ke atas.'
             },
             withBench: {
               name: 'Chest-Supported Incline DB Row',
               prop: 'Incline Bench',
-              tip: 'Tengkurap di incline bench agar punggung bawah rileks dan tarikan murni dari punggung.'
+              tip: 'Tengkurap di incline bench agar punggung bawah rileks dan tarikan murni dari punggung.',
+              setup: 'Atur bench pada sudut 30–45°, berbaring tengkurap dengan dada atas bertumpu di ujung sandaran dan lengan menggantung.',
+              exec: 'Tarik kedua dumbbell ke atas dan ke belakang menuju pinggul sambil meremas punggung tengah.',
+              focus: 'Isolasi murni pada otot punggung tengah (rhomboids & mid-traps) tanpa tekanan di pinggang.',
+              avoid: 'Jangan mengangkat dada lepas dari sandaran bench saat menarik beban.'
+            },
+            gym: {
+              name: 'Seated Cable Row / Chest-Supported Row',
+              prop: 'Cable Row / Row Machine',
+              tip: 'Satukan tulang belikat di akhir tarikan dan jaga punggung bawah tetap netral.',
+              setup: 'Duduk tegak dengan lutut sedikit menekuk pada pijakan kaki dan pegang handle dengan lengan lurus ke depan.',
+              exec: 'Tarik handle ke arah perut bagian bawah sambil membusungkan dada dan menarik bahu ke belakang.',
+              focus: 'Kontraksi penuh di tengah punggung pada setiap akhir tarikan.',
+              avoid: 'Jangan membungkuk ke depan terlalu jauh atau mengayun ke belakang.'
             }
           },
           {
             id: 'sen-5',
             category: 'Otot Kecil',
             muscle: 'Bahu Samping',
+            animType: 'lateralRaise',
             sets: 3,
             reps: '12–15',
             restSec: 60,
@@ -359,18 +531,36 @@
             noBench: {
               name: 'Dumbbell Lateral Raise',
               prop: 'Berdiri',
-              tip: 'Angkat dumbbell ke samping hingga sejajar bahu dengan siku sedikit menekuk.'
+              tip: 'Angkat dumbbell ke samping hingga sejajar bahu dengan siku sedikit menekuk.',
+              setup: 'Berdiri tegak dengan dumbbell di samping paha, siku sedikit ditekuk (soft bend), dan bahu rileks ke bawah.',
+              exec: 'Angkat kedua lengan ke samping membentuk huruf T hingga siku sejajar bahu, lalu turunkan perlahan selama 2–3 detik.',
+              focus: 'Arahkan gerakan dengan bagian luar siku untuk melatih bahu samping (lateral deltoid).',
+              avoid: 'Jangan mengangkat bahu ke arah telinga (shrugging) atau mengayunkan pinggul.'
             },
             withBench: {
               name: 'Seated Dumbbell Lateral Raise',
               prop: 'Bench Tegak',
-              tip: 'Duduk tegak di ujung bench untuk mencegah ayunan tubuh saat mengangkat ke samping.'
+              tip: 'Duduk tegak di ujung bench untuk mencegah ayunan tubuh saat mengangkat ke samping.',
+              setup: 'Duduk tegak di ujung flat bench dengan kaki rapat di lantai dan dumbbell menggantung di samping paha.',
+              exec: 'Angkat dumbbell ke samping hingga sejajar tinggi bahu, jeda sejenak, lalu turunkan dengan kendali.',
+              focus: 'Posisi duduk menghilangkan momentum kaki sehingga bahu samping bekerja lebih murni.',
+              avoid: 'Jangan mengangkat dumbbell melebihi tinggi bahu atau memutar pergelangan terlalu ekstrem.'
+            },
+            gym: {
+              name: 'Dumbbell / Cable Lateral Raise',
+              prop: 'Dumbbell / Low Cable',
+              tip: 'Gunakan kabel rendah atau dumbbell dengan kontrol penuh hingga sejajar bahu.',
+              setup: 'Berdiri di samping mesin kabel bawah, pegang handle dengan tangan sisi luar, badan tegak stabil.',
+              exec: 'Tarik kabel ke samping hingga lengan sejajar lantai, lalu kontrol saat kembali ke posisi awal.',
+              focus: 'Ketegangan konstan dari kabel sejak awal hingga puncak gerakan pada otot bahu samping.',
+              avoid: 'Jangan memiringkan tubuh menjauh dari mesin untuk mencuri tenaga.'
             }
           },
           {
             id: 'sen-6',
             category: 'Otot Kecil',
             muscle: 'Biceps & Triceps',
+            animType: 'armSuperset',
             sets: 3,
             reps: '10–12',
             restSec: 60,
@@ -378,12 +568,29 @@
             noBench: {
               name: 'Superset: Dumbbell Bicep Curl + Tricep Kickback',
               prop: 'Berdiri',
-              tip: 'Lakukan bicep curl langsung dilanjut tricep kickback tanpa jeda, baru istirahat 60 detik.'
+              tip: 'Lakukan bicep curl langsung dilanjut tricep kickback tanpa jeda, baru istirahat 60 detik.',
+              setup: 'Mulai berdiri tegak untuk Bicep Curl, lalu langsung condongkan badan 45° dengan siku terkunci di samping untuk Kickback.',
+              exec: 'Selesaikan 10–12 rep curl, segera lanjut 10–12 rep meluruskan lengan ke belakang untuk triceps tanpa istirahat di antaranya.',
+              focus: 'Kunci posisi siku pada kedua gerakan agar biceps dan triceps terpompa maksimal.',
+              avoid: 'Jangan mengayunkan siku maju-mundur saat melakukan curl maupun kickback.'
             },
             withBench: {
               name: 'Superset: Seated DB Curl + Bench Tricep Kickback',
               prop: 'Flat Bench',
-              tip: 'Lakukan curl duduk dilanjut kickback bertumpu di bench dalam satu rangkaian set.'
+              tip: 'Lakukan curl duduk dilanjut kickback bertumpu di bench dalam satu rangkaian set.',
+              setup: 'Duduk di bench untuk Bicep Curl, kemudian bertumpu satu tangan di bench untuk Tricep Kickback bergantian.',
+              exec: 'Tekuk siku penuh saat curl, lalu pada kickback luruskan lengan bawah ke belakang hingga sejajar lantai.',
+              focus: 'Tahan 1 detik di puncak kontraksi setiap repetisi untuk aliran darah optimal ke lengan.',
+              avoid: 'Jangan menjatuhkan beban dengan cepat saat menurunkan dumbbell.'
+            },
+            gym: {
+              name: 'Superset: EZ/DB Curl + Cable Tricep Pushdown',
+              prop: 'Cable Station / Dumbbell',
+              tip: 'Rangkai bicep curl dan tricep pushdown berurutan tanpa jeda, lalu istirahat 60 detik.',
+              setup: 'Siapkan dumbbell/EZ bar di dekat mesin cable pushdown agar transisi antar gerakan kurang dari 5 detik.',
+              exec: 'Lakukan curl terkontrol penuh, langsung pindah ke cable pushdown dengan siku terkunci di sisi rusuk.',
+              focus: 'Keseimbangan pompa otot lengan depan (biceps) dan lengan belakang (triceps).',
+              avoid: 'Jangan menggunakan beban terlalu berat yang membuat punggung ikut melengkung.'
             }
           }
         ]
@@ -401,6 +608,7 @@
             id: 'sel-1',
             category: 'Otot Besar',
             muscle: 'Paha Depan & Bokong',
+            animType: 'squat',
             sets: 4,
             reps: '8–12',
             restSec: 120,
@@ -408,18 +616,36 @@
             noBench: {
               name: 'Dumbbell Goblet Squat',
               prop: 'Berdiri',
-              tip: 'Pegang satu dumbbell berat di depan dada, turunkan pinggul dalam dengan dada tetap tegak.'
+              tip: 'Pegang satu dumbbell berat di depan dada, turunkan pinggul dalam dengan dada tetap tegak.',
+              setup: 'Berdiri sedikit lebih lebar dari bahu, jari kaki sedikit serong keluar, dan pegang satu ujung dumbbell vertikal di depan dada.',
+              exec: 'Tarik napas, tekuk pinggul dan lutut bersamaan hingga paha sejajar lantai (atau lebih dalam), lalu dorong tumit naik.',
+              focus: 'Jaga dada tetap tegak dan siku berada di bagian dalam lutut saat posisi terbawah.',
+              avoid: 'Jangan biarkan lutut melipat masuk ke dalam (knee valgus) atau tumit terangkat.'
             },
             withBench: {
               name: 'Dumbbell Goblet Box Squat',
               prop: 'Flat Bench',
-              tip: 'Turunkan pinggul hingga menyentuh permukaan bench secara terkontrol lalu dorong naik.'
+              tip: 'Turunkan pinggul hingga menyentuh permukaan bench secara terkontrol lalu dorong naik.',
+              setup: 'Berdiri membelakangi flat bench sekitar 10–15 cm, pegang dumbbell rapat di depan dada.',
+              exec: 'Turunkan pinggul perlahan hingga bokong menyentuh bench tanpa menjatuhkan berat badan, lalu dorong kuat berdiri tegak.',
+              focus: 'Kedalaman squat konsisten dan aktivasi kuat pada paha depan serta bokong saat bangkit.',
+              avoid: 'Jangan duduk bersantai atau memantul dari permukaan bench.'
+            },
+            gym: {
+              name: 'Barbell Back Squat / Hack Squat',
+              prop: 'Squat Rack / Hack Squat Machine',
+              tip: 'Jaga telapak kaki rata di lantai/platform, turun terkontrol dan dorong kuat dari tengah kaki.',
+              setup: 'Letakkan bar di otot punggung atas (bukan di tulang leher), kencangkan perut, dan ambil langkah mundur stabil.',
+              exec: 'Turun terkontrol hingga lipatan pinggul sejajar lutut, lalu dorong lantai menjauh hingga kembali berdiri tegak.',
+              focus: 'Tekanan merata di seluruh telapak kaki untuk mengaktifkan paha depan dan bokong.',
+              avoid: 'Jangan membungkukkan punggung ke depan secara berlebihan saat bangkit dari bawah.'
             }
           },
           {
             id: 'sel-2',
             category: 'Otot Besar',
             muscle: 'Paha Depan',
+            animType: 'lunge',
             sets: 3,
             reps: '10 / kaki',
             restSec: 90,
@@ -427,18 +653,36 @@
             noBench: {
               name: 'Dumbbell Reverse Lunge / Forward Lunge',
               prop: 'Berdiri',
-              tip: 'Langkahkan satu kaki ke belakang hingga lutut hampir menyentuh lantai, dorong kembali.'
+              tip: 'Langkahkan satu kaki ke belakang hingga lutut hampir menyentuh lantai, dorong kembali.',
+              setup: 'Berdiri tegak memegang sepasang dumbbell di samping badan dengan pandangan lurus ke depan.',
+              exec: 'Langkahkan satu kaki jauh ke belakang, turunkan kedua lutut hingga membentuk sudut ~90°, lalu dorong lewat tumit depan kembali berdiri.',
+              focus: 'Beban tubuh bertumpu pada kaki depan untuk melatih paha depan dan bokong dengan ramah lutut.',
+              avoid: 'Jangan melangkah terlalu pendek yang membuat lutut depan terdorong jauh melewati jari kaki.'
             },
             withBench: {
               name: 'Dumbbell Walking / Reverse Lunge',
               prop: 'Area Lantai Gym',
-              tip: 'Pegang sepasang dumbbell di samping badan, jaga torso stabil setiap langkah.'
+              tip: 'Pegang sepasang dumbbell di samping badan, jaga torso stabil setiap langkah.',
+              setup: 'Berdiri tegak dengan bahu ditarik ke belakang dan sepasang dumbbell di sisi paha.',
+              exec: 'Melangkah bergantian secara terukur, turunkan lutut belakang mendekati lantai, dan dorong naik tanpa jeda panjang.',
+              focus: 'Keseimbangan panggul dan kekuatan paha depan di setiap langkah.',
+              avoid: 'Jangan membiarkan tubuh oleng ke kiri-kanan saat melangkah.'
+            },
+            gym: {
+              name: 'Leg Press Machine',
+              prop: 'Leg Press Machine',
+              tip: 'Turunkan papan beban hingga lutut menekuk dalam tanpa mengangkat bokong dari bantalan.',
+              setup: 'Duduk rapat dengan punggung bawah dan bokong menempel penuh di bantalan, kaki selebar bahu di tengah platform.',
+              exec: 'Buka kunci pengaman, turunkan beban perlahan hingga lutut menekuk ~90°, lalu dorong naik tanpa mengunci lutut keras.',
+              focus: 'Dorong melalui tumit dan tengah telapak kaki untuk menargetkan paha depan.',
+              avoid: 'Jangan meluruskan lutut sampai terkunci (hyperextend) di titik teratas.'
             }
           },
           {
             id: 'sel-3',
             category: 'Otot Besar',
             muscle: 'Paha Belakang',
+            animType: 'legCurl',
             sets: 3,
             reps: '10–12',
             restSec: 90,
@@ -446,18 +690,36 @@
             noBench: {
               name: 'Dumbbell Lying Leg Curl (Jepit Dumbbell di Kaki)',
               prop: 'Tengkurap di Matras',
-              tip: 'Jepit dumbbell di antara telapak kaki sambil tengkurap, tekuk lutut perlahan ke arah bokong.'
+              tip: 'Jepit dumbbell di antara telapak kaki sambil tengkurap, tekuk lutut perlahan ke arah bokong.',
+              setup: 'Berbaring tengkurap di matras dengan satu dumbbell berdiri tegak, jepit pegangan dumbbell dengan lengkungan kedua telapak kaki.',
+              exec: 'Tekuk lutut perlahan mengangkat dumbbell ke arah bokong hingga tegak lurus, lalu turunkan kembali dengan kendali.',
+              focus: 'Kontraksi penuh otot paha belakang (hamstrings) saat menarik tumit ke arah bokong.',
+              avoid: 'Jangan mengangkat pinggul dari matras atau menjatuhkan dumbbell dengan cepat di bawah.'
             },
             withBench: {
               name: 'Bench Dumbbell Lying Leg Curl',
               prop: 'Flat Bench',
-              tip: 'Tengkurap di atas bench dengan lutut tepat di ujung bench agar rentang gerak lebih bebas.'
+              tip: 'Tengkurap di atas bench dengan lutut tepat di ujung bench agar rentang gerak lebih bebas.',
+              setup: 'Tengkurap di flat bench dengan lutut berada tepat di bibir bench, jepit dumbbell di antara kedua kaki.',
+              exec: 'Tekuk lutut ke atas hingga paha belakang berkontraksi kuat, tahan 1 detik, lalu turunkan perlahan.',
+              focus: 'Rentang gerak penuh di bagian bawah untuk peregangan hamstring lebih dalam.',
+              avoid: 'Jangan mengayunkan beban menggunakan pinggang bawah.'
+            },
+            gym: {
+              name: 'Seated / Lying Leg Curl Machine',
+              prop: 'Leg Curl Machine',
+              tip: 'Atur bantalan tepat di atas tumit, tekuk penuh dan tahan sebentar di puncak kontraksi.',
+              setup: 'Sesuaikan poros mesin sejajar dengan sendi lutut dan bantalan kaki tepat di atas pergelangan kaki.',
+              exec: 'Tekuk kaki penuh ke arah bawah/belakang, remas hamstring 1 detik, lalu kembalikan perlahan.',
+              focus: 'Kontrol fase menurunkan beban (eksentrik) selama 2–3 detik.',
+              avoid: 'Jangan mengangkat bokong dari kursi saat menarik beban berat.'
             }
           },
           {
             id: 'sel-4',
             category: 'Otot Besar',
             muscle: 'Paha Depan (Isolasi)',
+            animType: 'squat',
             sets: 3,
             reps: '12–15',
             restSec: 60,
@@ -465,18 +727,36 @@
             noBench: {
               name: 'Heel-Elevated Dumbbell Goblet Squat',
               prop: 'Tumit Diganjal Buku',
-              tip: 'Ganjal tumit dengan buku tebal/papan 2–3 cm agar lutut lebih maju dan paha depan bekerja maksimal.'
+              tip: 'Ganjal tumit dengan buku tebal/papan 2–3 cm agar lutut lebih maju dan paha depan bekerja maksimal.',
+              setup: 'Letakkan kedua tumit di atas buku tebal/papan setinggi 2–3 cm dengan jarak kaki selebar pinggul, pegang dumbbell di dada.',
+              exec: 'Turunkan pinggul lurus ke bawah membiarkan lutut maju searah jari kaki, lalu dorong naik hingga 90% lurus.',
+              focus: 'Isolasi maksimal pada otot paha depan (quadriceps) berkat sudut pergelangan kaki yang lebih bebas.',
+              avoid: 'Jangan menggunakan ganjalan yang licin atau tidak stabil.'
             },
             withBench: {
               name: 'Heel-Elevated Goblet Squat (Ganjal Plat)',
               prop: 'Plat Beban 2.5–5 kg',
-              tip: 'Injak plat beban tipis dengan tumit, lakukan squat tempo terkontrol tanpa mengunci lutut di atas.'
+              tip: 'Injak plat beban tipis dengan tumit, lakukan squat tempo terkontrol tanpa mengunci lutut di atas.',
+              setup: 'Injak plat beban datar dengan kedua tumit dan pertahankan posisi torso setegak mungkin.',
+              exec: 'Lakukan repetisi terus-menerus (constant tension) dengan tempo 3 detik turun dan 1 detik naik.',
+              focus: 'Sensasi terbakar pada paha depan dari repetisi awal hingga akhir.',
+              avoid: 'Jangan berhenti istirahat terlalu lama di posisi berdiri atas.'
+            },
+            gym: {
+              name: 'Leg Extension Machine',
+              prop: 'Leg Extension Machine',
+              tip: 'Luruskan kaki hingga mengunci halus di atas, remas paha depan 1 detik lalu turunkan pelan.',
+              setup: 'Duduk tegak memegang handle samping kursi, atur bantalan tepat di atas punggung pergelangan kaki.',
+              exec: 'Angkat beban hingga kaki lurus sepenuhnya, tahan 1 detik sambil meremas paha depan, lalu turunkan terkontrol.',
+              focus: 'Kontraksi puncak pada keempat kepala otot paha depan (quadriceps).',
+              avoid: 'Jangan menendang beban dengan hentakan cepat dari bawah.'
             }
           },
           {
             id: 'sel-5',
             category: 'Otot Kecil',
             muscle: 'Betis (Calves)',
+            animType: 'calfRaise',
             sets: 4,
             reps: '12–15',
             restSec: 60,
@@ -484,18 +764,36 @@
             noBench: {
               name: 'Standing Single-Leg / Two-Leg Dumbbell Calf Raise',
               prop: 'Berdiri / Anak Tangga',
-              tip: 'Jinjit setinggi mungkin dan tahan 1 detik di puncak kontraksi sebelum turun perlahan.'
+              tip: 'Jinjit setinggi mungkin dan tahan 1 detik di puncak kontraksi sebelum turun perlahan.',
+              setup: 'Berdiri di pinggir anak tangga atau lantai rata sambil memegang dumbbell, satu tangan boleh berpegangan dinding untuk keseimbangan.',
+              exec: 'Dorong ujung telapak kaki untuk berjinjit setinggi mungkin, tahan 1–2 detik di puncak, lalu turunkan tumit perlahan.',
+              focus: 'Rentang gerak penuh dari regangan tumit di bawah hingga jinjit tertinggi.',
+              avoid: 'Jangan memantul cepat naik-turun karena tendon Achilles akan mengambil alih kerja otot.'
             },
             withBench: {
               name: 'Standing Dumbbell Calf Raise (Step / Plat)',
               prop: 'Plat Beban / Step',
-              tip: 'Berdiri dengan ujung kaki di atas step agar tumit bisa turun lebih rendah untuk regangan penuh.'
+              tip: 'Berdiri dengan ujung kaki di atas step agar tumit bisa turun lebih rendah untuk regangan penuh.',
+              setup: 'Letakkan bola telapak kaki di atas pinggiran step/plat tebal dengan lutut lurus.',
+              exec: 'Turunkan tumit di bawah garis step selama 2 detik, lalu dorong naik setinggi mungkin.',
+              focus: 'Otot betis bagian luar dan dalam (gastrocnemius).',
+              avoid: 'Jangan menekuk lutut saat mendorong beban ke atas.'
+            },
+            gym: {
+              name: 'Standing Calf Raise Machine',
+              prop: 'Calf Raise Machine',
+              tip: 'Penuhi rentang gerak dari regangan bawah penuh hingga jinjit maksimal di atas.',
+              setup: 'Masuk di bawah bantalan bahu mesin dengan ujung telapak kaki menapak di pijakan bawah.',
+              exec: 'Jinjit setinggi mungkin, tahan 1 detik di atas, lalu turunkan tumit perlahan hingga terasa regangan.',
+              focus: 'Jeda singkat di titik bawah dan atas untuk menghilangkan pantulan.',
+              avoid: 'Jangan memantulkan lutut untuk membantu mengangkat beban.'
             }
           },
           {
             id: 'sel-6',
             category: 'Otot Kecil',
             muscle: 'Core / Perut',
+            animType: 'coreCrunch',
             sets: 3,
             reps: '12–15',
             restSec: 60,
@@ -503,12 +801,29 @@
             noBench: {
               name: 'Dumbbell Weighted Crunch / Russian Twist',
               prop: 'Lantai / Matras',
-              tip: 'Pegang dumbbell di dada saat crunch atau putar torso terkontrol ke kiri-kanan.'
+              tip: 'Pegang dumbbell di dada saat crunch atau putar torso terkontrol ke kiri-kanan.',
+              setup: 'Berbaring di matras dengan lutut ditekuk, peluk dumbbell ringan di dada atas, dan tempelkan punggung bawah ke lantai.',
+              exec: 'Buang napas sambil menggulung bahu dan dada ke arah lutut (tidak perlu duduk penuh), tahan 1 detik, lalu turun pelan.',
+              focus: 'Melipat tulang rusuk ke arah pinggul menggunakan otot perut atas (rectus abdominis).',
+              avoid: 'Jangan menarik leher atau mengayunkan dumbbell untuk mencuri momentum.'
             },
             withBench: {
               name: 'Decline / Bench Weighted Crunch',
               prop: 'Flat / Decline Bench',
-              tip: 'Kaitkan kaki di bench dan peluk dumbbell di dada, fokus menggulung tulang rusuk ke pinggul.'
+              tip: 'Kaitkan kaki di bench dan peluk dumbbell di dada, fokus menggulung tulang rusuk ke pinggul.',
+              setup: 'Kaitkan pergelangan kaki di penahan bench dan pegang beban dekat dada atas.',
+              exec: 'Gulung tubuh bagian atas secara terkontrol sambil membuang napas penuh di titik kontraksi.',
+              focus: 'Ketegangan konstan pada otot perut sepanjang gerakan.',
+              avoid: 'Jangan menjatuhkan punggung terlalu keras ke belakang.'
+            },
+            gym: {
+              name: 'Hanging Leg Raise / Cable Crunch',
+              prop: 'Pull-Up Bar / Cable Station',
+              tip: 'Fokus menggerakkan panggul ke atas atau menggulung perut dengan kabel tanpa menarik leher.',
+              setup: 'Berlutut di depan mesin kabel atas, pegang tali di samping kepala, dan kunci posisi pinggul.',
+              exec: 'Gulung tulang rusuk ke bawah menuju pusar menggunakan otot perut sambil membuang napas.',
+              focus: 'Gerakan berasal dari kelengkungan tulang belakang bagian atas, bukan membungkuk di pinggul.',
+              avoid: 'Jangan duduk mundur ke tumit saat menarik tali ke bawah.'
             }
           }
         ]
@@ -526,6 +841,7 @@
             id: 'rab-1',
             category: 'Otot Besar',
             muscle: 'Dada Atas',
+            animType: 'inclinePress',
             sets: 3,
             reps: '8–12 / sisi',
             restSec: 90,
@@ -533,18 +849,36 @@
             noBench: {
               name: 'Half-Kneeling Single-Arm Upward DB Press',
               prop: 'Berlutut di Matras',
-              tip: 'Berlutut satu kaki, dorong dumbbell diagonal ke atas dan sedikit ke tengah untuk memeras dada atas.'
+              tip: 'Berlutut satu kaki, dorong dumbbell diagonal ke atas dan sedikit ke tengah untuk memeras dada atas.',
+              setup: 'Berlutut satu kaki di matras dengan tubuh tegak, pegang satu dumbbell tepat di depan bahu dengan siku agak masuk.',
+              exec: 'Dorong dumbbell diagonal ke atas dan ke arah garis tengah wajah hingga lengan lurus, lalu turunkan perlahan.',
+              focus: 'Sudut dorongan diagonal ke dalam menargetkan serat dada atas tanpa perlu incline bench.',
+              avoid: 'Jangan memutar bahu atau melengkungkan pinggang ke belakang.'
             },
             withBench: {
               name: 'Low-Incline Dumbbell Press (30°)',
               prop: 'Incline Bench 30°',
-              tip: 'Sudut 30 derajat menjaga tekanan optimal di dada atas tanpa terlalu membebani bahu depan.'
+              tip: 'Sudut 30 derajat menjaga tekanan optimal di dada atas tanpa terlalu membebani bahu depan.',
+              setup: 'Atur sandaran bench pada sudut rendah (~30 derajat), rapatkan belikat, dan pegang dumbbell sejajar dada atas.',
+              exec: 'Dorong dumbbell ke atas membentuk jalur sedikit mengerucut di puncak, lalu turunkan terkontrol.',
+              focus: 'Peregangan dan kontraksi dada bagian atas secara menyeluruh.',
+              avoid: 'Jangan melebarkan siku 90° ke samping.'
+            },
+            gym: {
+              name: 'Incline Barbell / Smith Machine Press',
+              prop: 'Incline Bench / Smith Machine',
+              tip: 'Dorong bar secara stabil ke arah dada atas dengan posisi belikat terkunci ke sandaran.',
+              setup: 'Atur posisi bench di bawah Smith Machine atau rack sehingga bar turun tepat ke dada atas.',
+              exec: 'Turunkan bar perlahan menyentuh dada atas, lalu dorong lurus ke atas sambil membuang napas.',
+              focus: 'Stabilitas lintasan bar memungkinkan fokus penuh memeras otot dada atas.',
+              avoid: 'Jangan memantulkan bar di tulang selangka.'
             }
           },
           {
             id: 'rab-2',
             category: 'Otot Besar',
             muscle: 'Dada (Isolasi)',
+            animType: 'chestFly',
             sets: 3,
             reps: '12–15',
             restSec: 60,
@@ -552,18 +886,36 @@
             noBench: {
               name: 'Dumbbell Floor Fly / Squeeze Press',
               prop: 'Lantai / Matras',
-              tip: 'Buka lengan lebar hingga siku belakang menyentuh lantai dengan aman, lalu rapatkan kembali ke atas.'
+              tip: 'Buka lengan lebar hingga siku belakang menyentuh lantai dengan aman, lalu rapatkan kembali ke atas.',
+              setup: 'Berbaring di matras dengan lutut ditekuk, pegang dumbbell di atas dada dengan telapak saling berhadapan dan siku sedikit menekuk.',
+              exec: 'Buka kedua lengan lebar ke samping hingga lengan atas menyentuh lantai dengan lembut, lalu rapatkan kembali seperti memeluk.',
+              focus: 'Lantai berfungsi sebagai pengaman alami agar sendi bahu depan tidak tertarik terlalu dalam.',
+              avoid: 'Jangan mengunci siku lurus kaku seperti papan.'
             },
             withBench: {
               name: 'Flat / Incline Dumbbell Chest Fly',
               prop: 'Flat / Incline Bench',
-              tip: 'Jaga siku sedikit menekuk seperti memeluk pohon besar, rasakan regangan di dada.'
+              tip: 'Jaga siku sedikit menekuk seperti memeluk pohon besar, rasakan regangan di dada.',
+              setup: 'Berbaring di bench dengan telapak tangan saling menghadap dan siku sedikit menekuk (sudut tetap).',
+              exec: 'Turunkan dumbbell ke samping hingga sejajar dada, rasakan regangan, lalu rapatkan kembali ke atas.',
+              focus: 'Peregangan serat otot dada di titik terbawah dan pemerasan di titik teratas.',
+              avoid: 'Jangan menurunkan dumbbell terlalu rendah melewati garis bahu.'
+            },
+            gym: {
+              name: 'Cable Fly / Pec Deck Machine',
+              prop: 'Cable Crossover / Pec Deck',
+              tip: 'Pertahankan tegangan konstan di otot dada dan satukan tangan di depan dada dengan kontrol.',
+              setup: 'Atur tinggi katrol sejajar dada, langkahkan satu kaki ke depan untuk keseimbangan, dan busungkan dada.',
+              exec: 'Tarik kedua pegangan menyatu di depan dada dengan siku sedikit menekuk, tahan 1 detik, lalu buka perlahan.',
+              focus: 'Kontraksi puncak di garis tengah dada yang tidak hilang di titik teratas.',
+              avoid: 'Jangan membungkukkan bahu ke depan saat tangan menyatu.'
             }
           },
           {
             id: 'rab-3',
             category: 'Otot Kecil',
             muscle: 'Bahu Depan & Samping',
+            animType: 'overheadPress',
             sets: 3,
             reps: '8–12',
             restSec: 120,
@@ -571,18 +923,36 @@
             noBench: {
               name: 'Standing / Seated Dumbbell Overhead Press',
               prop: 'Berdiri / Kursi',
-              tip: 'Kencangkan perut dan bokong agar pinggang tidak melengkung saat mendorong dumbbell lurus ke atas.'
+              tip: 'Kencangkan perut dan bokong agar pinggang tidak melengkung saat mendorong dumbbell lurus ke atas.',
+              setup: 'Berdiri selebar bahu atau duduk di kursi tegak, pegang dumbbell sejajar telinga dengan siku sedikit mengarah ke depan (30°).',
+              exec: 'Buang napas dan dorong kedua dumbbell lurus ke atas kepala hingga lengan lurus, lalu turunkan perlahan ke sejajar telinga.',
+              focus: 'Otot bahu depan dan samping (anterior & lateral deltoid) serta stabilitas core.',
+              avoid: 'Jangan melengkungkan punggung bawah ke belakang untuk membantu mendorong beban.'
             },
             withBench: {
               name: 'Seated Back-Supported DB Overhead Press',
               prop: 'Bench Tegak 80–85°',
-              tip: 'Sandarkan punggung pada bench tegak untuk stabilitas maksimal saat mendorong beban bahu.'
+              tip: 'Sandarkan punggung pada bench tegak untuk stabilitas maksimal saat mendorong beban bahu.',
+              setup: 'Atur sandaran bench pada 80–85 derajat, sandarkan punggung penuh, dan pegang dumbbell di samping kepala.',
+              exec: 'Dorong dumbbell vertikal ke atas tanpa membenturkannya, lalu kontrol saat turun.',
+              focus: 'Sandaran punggung memungkinkan dorongan bahu lebih kuat dan aman.',
+              avoid: 'Jangan melebarkan siku 90° lurus ke samping yang dapat menjepit sendi bahu.'
+            },
+            gym: {
+              name: 'Seated Dumbbell / Barbell Overhead Press',
+              prop: 'Shoulder Press / Bench Tegak',
+              tip: 'Dorong beban lurus ke atas sambil menyelipkan kepala sedikit ke depan saat bar lewat.',
+              setup: 'Duduk tegak di bench bahu dengan telapak kaki menekan lantai dan genggaman sedikit lebih lebar dari bahu.',
+              exec: 'Dorong beban lurus vertikal hingga lengan terkunci halus di atas kepala, lalu turunkan ke dagu/dada atas.',
+              focus: 'Kekuatan dorongan vertikal bahu secara menyeluruh.',
+              avoid: 'Jangan memantulkan beban dari bahu bawah.'
             }
           },
           {
             id: 'rab-4',
             category: 'Otot Kecil',
             muscle: 'Bahu Samping',
+            animType: 'lateralRaise',
             sets: 4,
             reps: '12–15',
             restSec: 60,
@@ -590,18 +960,36 @@
             noBench: {
               name: 'Dumbbell Lateral Raise (Tempo Pelan)',
               prop: 'Berdiri',
-              tip: 'Angkat 1 detik, turunkan pelan selama 3 detik untuk meningkatkan waktu ketegangan otot bahu.'
+              tip: 'Angkat 1 detik, turunkan pelan selama 3 detik untuk meningkatkan waktu ketegangan otot bahu.',
+              setup: 'Berdiri tegak dengan dumbbell ringan–sedang di samping paha dan bahu diturunkan rileks.',
+              exec: 'Angkat ke samping dalam 1 detik hingga sejajar bahu, tahan 1 detik, lalu tahan gerakan turun selama 3 detik penuh.',
+              focus: 'Tempo lambat membuat beban ringan terasa jauh lebih menantang bagi bahu samping.',
+              avoid: 'Jangan terburu-buru menjatuhkan lengan ke samping paha.'
             },
             withBench: {
               name: 'Incline Bench Side-Lying / Seated Lateral Raise',
               prop: 'Incline / Flat Bench',
-              tip: 'Gunakan tempo terkontrol tanpa ayunan badan dari bawah.'
+              tip: 'Gunakan tempo terkontrol tanpa ayunan badan dari bawah.',
+              setup: 'Duduk tegak di bench dengan dumbbell menggantung di sisi tubuh.',
+              exec: 'Angkat dengan siku memimpin gerakan hingga sejajar bahu, lalu turunkan perlahan.',
+              focus: 'Isolasi otot bahu samping tanpa bantuan momentum.',
+              avoid: 'Jangan mengangkat bahu mendekati telinga.'
+            },
+            gym: {
+              name: 'Cable Lateral Raise',
+              prop: 'Cable Machine (Setelan Bawah)',
+              tip: 'Gunakan pegangan pergelangan tangan atau kabel setinggi pinggul untuk tarikan mulus di bahu samping.',
+              setup: 'Atur katrol di posisi paling bawah dan berdiri menyamping dengan tubuh tegak.',
+              exec: 'Angkat lengan ke samping hingga sejajar lantai dengan siku sedikit ditekuk, lalu kembali terkontrol.',
+              focus: 'Tegangan konstan pada bahu samping di seluruh sudut gerak.',
+              avoid: 'Jangan memutar torso saat menarik kabel.'
             }
           },
           {
             id: 'rab-5',
             category: 'Otot Kecil',
             muscle: 'Triceps (Long Head)',
+            animType: 'tricepExtension',
             sets: 3,
             reps: '10–12',
             restSec: 60,
@@ -609,18 +997,36 @@
             noBench: {
               name: 'Dumbbell Overhead Tricep Extension',
               prop: 'Duduk di Kursi / Berdiri',
-              tip: 'Pegang satu dumbbell dengan dua tangan di belakang kepala, luruskan siku ke atas.'
+              tip: 'Pegang satu dumbbell dengan dua tangan di belakang kepala, luruskan siku ke atas.',
+              setup: 'Duduk di kursi atau berdiri tegak, pegang bagian dalam plat atas satu dumbbell dengan kedua telapak tangan di atas kepala.',
+              exec: 'Tekuk siku menurunkan dumbbell ke belakang kepala hingga terasa regangan di triceps, lalu luruskan siku kembali ke atas.',
+              focus: 'Posisi lengan di atas kepala meregangkan kepala panjang (long head) triceps secara maksimal.',
+              avoid: 'Jangan membiarkan kedua siku melebar terlalu jauh ke samping atau pinggang melengkung.'
             },
             withBench: {
               name: 'Seated Overhead Dumbbell Tricep Extension',
               prop: 'Short-Back / Flat Bench',
-              tip: 'Jaga siku tetap mengarah ke atas dan tidak melebar terlalu jauh ke samping.'
+              tip: 'Jaga siku tetap mengarah ke atas dan tidak melebar terlalu jauh ke samping.',
+              setup: 'Duduk tegak di bench dengan perut dikencangkan dan kedua tangan menopang dumbbell di atas kepala.',
+              exec: 'Turunkan beban di belakang kepala secara terkontrol, lalu dorong lurus ke langit-langit.',
+              focus: 'Peregangan dalam dan kontraksi kuat pada bagian belakang lengan atas.',
+              avoid: 'Jangan menyentakkan leher ke depan saat menurunkan beban.'
+            },
+            gym: {
+              name: 'Overhead Cable / Dumbbell Tricep Extension',
+              prop: 'Cable Station / Dumbbell',
+              tip: 'Rasakan regangan di kepala panjang triceps di bawah, lalu luruskan lengan tanpa mengayun.',
+              setup: 'Gunakan tali pada katrol bawah atau tengah, membelakangi mesin dengan satu kaki melangkah ke depan.',
+              exec: 'Tekuk siku di belakang kepala lalu luruskan lengan ke depan-atas hingga triceps berkontraksi penuh.',
+              focus: 'Tegangan konstan dari kabel pada posisi regangan penuh triceps.',
+              avoid: 'Jangan menggerakkan bahu maju-mundur.'
             }
           },
           {
             id: 'rab-6',
             category: 'Otot Kecil',
             muscle: 'Triceps (Lateral Head)',
+            animType: 'skullCrusher',
             sets: 3,
             reps: '10–12',
             restSec: 60,
@@ -628,12 +1034,29 @@
             noBench: {
               name: 'Dumbbell Floor Skull Crusher',
               prop: 'Lantai / Matras',
-              tip: 'Berbaring di matras, tekuk siku menurunkan ujung dumbbell menyentuh lantai di samping kepala.'
+              tip: 'Berbaring di matras, tekuk siku menurunkan ujung dumbbell menyentuh lantai di samping kepala.',
+              setup: 'Berbaring telentang di matras dengan lutut ditekuk, pegang sepasang dumbbell lurus di atas bahu dengan telapak saling menghadap.',
+              exec: 'Kunci posisi lengan atas, tekuk hanya sendi siku hingga ujung dumbbell menyentuh lantai di samping telinga, lalu luruskan kembali.',
+              focus: 'Gerakan engsel murni di siku untuk mengisolasi otot triceps.',
+              avoid: 'Jangan mengayunkan siku maju ke arah pinggul saat mendorong beban naik.'
             },
             withBench: {
               name: 'Flat Bench Dumbbell Skull Crusher',
               prop: 'Flat Bench',
-              tip: 'Turunkan dumbbell ke samping telinga secara terkontrol lalu luruskan siku kembali.'
+              tip: 'Turunkan dumbbell ke samping telinga secara terkontrol lalu luruskan siku kembali.',
+              setup: 'Berbaring rata di bench, angkat dumbbell lurus di atas bahu dengan sedikit condong ke belakang.',
+              exec: 'Tekuk siku menurunkan dumbbell ke samping kepala, lalu dorong kembali hingga lengan lurus.',
+              focus: 'Kontrol penuh pada fase turun agar sendi siku tetap aman.',
+              avoid: 'Jangan menggunakan beban terlalu berat yang memaksa bahu ikut bergerak.'
+            },
+            gym: {
+              name: 'Rope / Straight-Bar Tricep Pushdown',
+              prop: 'Cable Machine (Setelan Atas)',
+              tip: 'Kunci siku di sisi badan dan buka ujung tali ke luar di bagian bawah untuk kontraksi penuh.',
+              setup: 'Berdiri menghadap katrol atas, sedikit condong ke depan, dan kunci kedua siku rapat di sisi rusuk.',
+              exec: 'Dorong tali ke bawah hingga lengan lurus dan buka ujung tali ke samping luar di titik terbawah.',
+              focus: 'Kontraksi tajam pada kepala samping (lateral head) triceps.',
+              avoid: 'Jangan mengangkat siku ke atas saat beban kembali naik.'
             }
           }
         ]
@@ -671,6 +1094,7 @@
             id: 'jum-1',
             category: 'Otot Besar',
             muscle: 'Punggung Lebar (Lats)',
+            animType: 'bentRow',
             sets: 4,
             reps: '8–12',
             restSec: 120,
@@ -678,18 +1102,36 @@
             noBench: {
               name: 'Two-Arm Bent-Over Dumbbell Row',
               prop: 'Berdiri',
-              tip: 'Tarik siku menyusuri sisi tubuh ke arah pinggul untuk mengaktifkan otot sayap (lats).'
+              tip: 'Tarik siku menyusuri sisi tubuh ke arah pinggul untuk mengaktifkan otot sayap (lats).',
+              setup: 'Berdiri selebar bahu, dorong pinggul ke belakang hingga punggung condong 45° dan tetap lurus netral.',
+              exec: 'Tarik kedua dumbbell ke arah pinggul dengan siku rapat di sisi badan, tahan 1 detik, lalu turunkan perlahan.',
+              focus: 'Mengarahkan siku ke pinggul (bukan ke atas bahu) mengaktifkan otot sayap punggung (lats).',
+              avoid: 'Jangan membungkukkan punggung bawah atau menyentakkan tubuh naik-turun.'
             },
             withBench: {
               name: 'Incline Bench Two-Arm Dumbbell Row',
               prop: 'Incline Bench',
-              tip: 'Dada menempel di sandaran bench, tarik kedua dumbbell ke arah pinggang.'
+              tip: 'Dada menempel di sandaran bench, tarik kedua dumbbell ke arah pinggang.',
+              setup: 'Tengkurap di incline bench 30–45° dengan kaki menapak lantai dan dumbbell menggantung lurus.',
+              exec: 'Tarik siku ke belakang menuju pinggang tanpa mengangkat dada dari sandaran.',
+              focus: 'Tarikan punggung yang bersih tanpa kelelahan punggung bawah.',
+              avoid: 'Jangan menarik beban dengan pergelangan tangan tertekuk.'
+            },
+            gym: {
+              name: 'Barbell Row / T-Bar Row',
+              prop: 'Barbell / T-Bar Station',
+              tip: 'Jaga sudut torso stabil, tarik bar ke arah perut bawah/pusar dengan kontrol kuat.',
+              setup: 'Genggam bar selebar bahu, tekuk lutut sedikit, dan posisikan punggung lurus condong ~45°.',
+              exec: 'Tarik bar menyentuh perut bawah sambil merapatkan belikat, lalu turunkan terkontrol.',
+              focus: 'Ketebalan punggung tengah dan kekuatan otot lats secara keseluruhan.',
+              avoid: 'Jangan berdiri tegak saat menarik beban.'
             }
           },
           {
             id: 'jum-2',
             category: 'Otot Besar',
             muscle: 'Punggung Lebar (Lats)',
+            animType: 'pullover',
             sets: 3,
             reps: '10–12',
             restSec: 90,
@@ -697,18 +1139,36 @@
             noBench: {
               name: 'Dumbbell Floor Pullover',
               prop: 'Berbaring di Matras',
-              tip: 'Berbaring dengan lutut ditekuk, turunkan dumbbell ke belakang kepala hingga hampir menyentuh lantai.'
+              tip: 'Berbaring dengan lutut ditekuk, turunkan dumbbell ke belakang kepala hingga hampir menyentuh lantai.',
+              setup: 'Berbaring telentang di matras dengan lutut ditekuk, pegang satu dumbbell berat di atas dada dengan kedua tangan.',
+              exec: 'Jaga siku sedikit menekuk, turunkan dumbbell membentuk busur ke belakang kepala hingga hampir menyentuh lantai, lalu tarik kembali ke atas dada.',
+              focus: 'Tarik beban menggunakan ketiak/otot sayap punggung (lats), bukan mendorong dengan triceps.',
+              avoid: 'Jangan melengkungkan punggung bawah berlebihan saat lengan bergerak ke belakang kepala.'
             },
             withBench: {
               name: 'Bench Dumbbell Pullover',
               prop: 'Flat Bench',
-              tip: 'Berbaring memanjang atau melintang di bench untuk mendapatkan regangan lats lebih dalam.'
+              tip: 'Berbaring memanjang atau melintang di bench untuk mendapatkan regangan lats lebih dalam.',
+              setup: 'Berbaring di flat bench dengan kedua tangan menopang satu dumbbell lurus di atas dada.',
+              exec: 'Turunkan dumbbell perlahan ke belakang kepala hingga sejajar tinggi bench, lalu tarik kembali ke atas.',
+              focus: 'Peregangan maksimal pada otot lats dan tulang rusuk.',
+              avoid: 'Jangan menekuk siku terlalu banyak sehingga berubah menjadi tricep extension.'
+            },
+            gym: {
+              name: 'Single-Arm Lat Pulldown / Neutral Pulldown',
+              prop: 'Cable Pulldown Machine',
+              tip: 'Tarik pegangan satu tangan ke arah pinggul untuk memaksimalkan kontraksi sisi punggung.',
+              setup: 'Duduk tegak di mesin pulldown dengan pegangan D-handle atau parallel bar.',
+              exec: 'Tarik siku turun menyusuri sisi rusuk hingga tangan sejajar bahu/dada atas, lalu kontrol naik.',
+              focus: 'Kontraksi penuh sisi otot lats dari atas hingga bawah.',
+              avoid: 'Jangan memutar bahu ke depan di titik terbawah.'
             }
           },
           {
             id: 'jum-3',
             category: 'Otot Kecil',
             muscle: 'Bahu Belakang',
+            animType: 'rearDeltFly',
             sets: 4,
             reps: '12–15',
             restSec: 60,
@@ -716,18 +1176,36 @@
             noBench: {
               name: 'Bent-Over Dumbbell Rear Delt Fly',
               prop: 'Berdiri / Duduk Kursi',
-              tip: 'Bungkukkan badan hampir sejajar lantai, buka kedua lengan ke samping seperti sayap.'
+              tip: 'Bungkukkan badan hampir sejajar lantai, buka kedua lengan ke samping seperti sayap.',
+              setup: 'Duduk di ujung kursi (dada mendekati paha) atau berdiri membungkuk dengan punggung rata dan dumbbell di bawah kaki.',
+              exec: 'Rentangkan kedua lengan ke samping luar hingga sejajar bahu dengan siku sedikit ditekuk, lalu turunkan perlahan.',
+              focus: 'Dorong punggung tangan ke arah samping-luar untuk mengaktifkan bahu belakang (rear deltoid).',
+              avoid: 'Jangan merapatkan belikat terlalu kuat seperti gerakan row karena akan mencuri kerja bahu belakang.'
             },
             withBench: {
               name: 'Chest-Supported Rear Delt Fly',
               prop: 'Incline Bench',
-              tip: 'Tengkurap di incline bench agar gerakan murni mengisolasi bahu belakang.'
+              tip: 'Tengkurap di incline bench agar gerakan murni mengisolasi bahu belakang.',
+              setup: 'Tengkurap di sandaran incline bench dengan kedua dumbbell menggantung di bawah dada.',
+              exec: 'Buka lengan ke samping membentuk huruf T tanpa mengangkat dada dari sandaran.',
+              focus: 'Isolasi otot bahu belakang yang sering tertinggal.',
+              avoid: 'Jangan mengayunkan badan untuk mengangkat beban.'
+            },
+            gym: {
+              name: 'Reverse Pec Deck / Cable Face Pull',
+              prop: 'Pec Deck / Cable Station',
+              tip: 'Arahkan tarikan ke arah dahi/mata sambil membuka siku keluar untuk melatih rear delt.',
+              setup: 'Atur kursi Pec Deck agar pegangan sejajar bahu atau gunakan tali kabel setinggi wajah.',
+              exec: 'Buka lengan ke belakang atau tarik tali ke arah dahi dengan siku tinggi, tahan 1 detik.',
+              focus: 'Otot bahu belakang dan rotator cuff untuk postur bahu yang sehat.',
+              avoid: 'Jangan menurunkan siku ke bawah saat menarik.'
             }
           },
           {
             id: 'jum-4',
             category: 'Otot Kecil',
             muscle: 'Traps',
+            animType: 'shrugs',
             sets: 3,
             reps: '12–15',
             restSec: 60,
@@ -735,18 +1213,36 @@
             noBench: {
               name: 'Dumbbell Shrugs (Tahan 1 Detik di Atas)',
               prop: 'Berdiri',
-              tip: 'Angkat bahu lurus ke arah telinga tanpa memutar bahu, tahan 1 detik penuh di atas.'
+              tip: 'Angkat bahu lurus ke arah telinga tanpa memutar bahu, tahan 1 detik penuh di atas.',
+              setup: 'Berdiri tegak dengan sepasang dumbbell di samping paha dan lengan lurus rileks.',
+              exec: 'Angkat kedua bahu lurus vertikal ke arah telinga, tahan 1 detik penuh di puncak, lalu turunkan perlahan.',
+              focus: 'Kontraksi otot trapezius bagian atas dengan gerakan lurus ke atas.',
+              avoid: 'Jangan memutar-mutar bahu ke depan atau ke belakang karena tidak efektif dan berisiko bagi sendi.'
             },
             withBench: {
               name: 'Standing / Incline Bench Dumbbell Shrugs',
               prop: 'Berdiri / Incline Bench',
-              tip: 'Gunakan beban yang cukup menantang dan hindari mengayunkan badan.'
+              tip: 'Gunakan beban yang cukup menantang dan hindari mengayunkan badan.',
+              setup: 'Berdiri tegak atau bersandar ringan di incline bench dengan dumbbell di samping badan.',
+              exec: 'Tarik bahu lurus ke atas, tahan jeda singkat, lalu turunkan hingga bahu meregang.',
+              focus: 'Rentang gerak penuh pada otot traps atas.',
+              avoid: 'Jangan menekuk siku untuk ikut menarik dumbbell.'
+            },
+            gym: {
+              name: 'Dumbbell / Smith Machine Shrugs',
+              prop: 'Dumbbell / Smith Machine',
+              tip: 'Angkat bahu lurus ke atas menuju telinga, tahan 1 detik lalu turunkan perlahan.',
+              setup: 'Genggam bar Smith Machine atau dumbbell berat dengan postur dada tegak dan pandangan lurus.',
+              exec: 'Angkat bahu setinggi mungkin lurus ke atas, tahan 1 detik, lalu kontrol turun.',
+              focus: 'Puncak kontraksi otot traps atas tanpa hentakan lutut.',
+              avoid: 'Jangan menundukkan kepala ke depan saat mengangkat bahu.'
             }
           },
           {
             id: 'jum-5',
             category: 'Otot Kecil',
             muscle: 'Biceps',
+            animType: 'bicepCurl',
             sets: 3,
             reps: '10–12',
             restSec: 60,
@@ -754,18 +1250,36 @@
             noBench: {
               name: 'Strict Wall Bicep Curl / Concentration Curl',
               prop: 'Sandar Tembok / Kursi',
-              tip: 'Tempelkan punggung & bahu belakang ke tembok agar tidak ada ayunan saat menekuk siku.'
+              tip: 'Tempelkan punggung & bahu belakang ke tembok agar tidak ada ayunan saat menekuk siku.',
+              setup: 'Berdiri dengan tumit, bokong, dan punggung atas menempel rata di tembok; pegang dumbbell dengan telapak menghadap depan.',
+              exec: 'Tekuk siku mengangkat dumbbell ke arah bahu tanpa melepaskan bahu belakang dari tembok, lalu turunkan penuh.',
+              focus: 'Isolasi murni otot biceps tanpa sedikit pun ayunan punggung.',
+              avoid: 'Jangan memajukan siku jauh ke depan atau melepas punggung dari dinding.'
             },
             withBench: {
               name: 'Incline Dumbbell Bicep Curl',
               prop: 'Incline Bench 45–60°',
-              tip: 'Duduk bersandar di incline bench sehingga lengan menggantung di belakang torso untuk regangan maksimal.'
+              tip: 'Duduk bersandar di incline bench sehingga lengan menggantung di belakang torso untuk regangan maksimal.',
+              setup: 'Atur incline bench pada 45–60°, duduk bersandar dengan kedua lengan menggantung vertikal ke lantai.',
+              exec: 'Tekuk siku mengangkat dumbbell ke atas sambil menjaga lengan atas tetap vertikal, lalu turunkan perlahan.',
+              focus: 'Peregangan maksimal kepala panjang biceps di titik terbawah.',
+              avoid: 'Jangan mengangkat kepala atau bahu dari sandaran bench.'
+            },
+            gym: {
+              name: 'Incline Dumbbell Curl / Cable Curl',
+              prop: 'Incline Bench / Cable Station',
+              tip: 'Jaga siku tetap diam di samping badan dan kencangkan biceps di puncak gerakan.',
+              setup: 'Duduk di incline bench atau berdiri tegak di depan kabel bawah dengan siku terkunci di sisi tubuh.',
+              exec: 'Tekuk siku penuh, remas biceps 1 detik di atas, lalu turunkan terkontrol hingga lengan lurus.',
+              focus: 'Kontraksi penuh otot biceps dengan tegangan konstan.',
+              avoid: 'Jangan mengayunkan pinggang ke belakang.'
             }
           },
           {
             id: 'jum-6',
             category: 'Otot Kecil',
             muscle: 'Biceps & Brachialis',
+            animType: 'hammerCurl',
             sets: 3,
             reps: '10–12',
             restSec: 60,
@@ -773,12 +1287,29 @@
             noBench: {
               name: 'Dumbbell Hammer Curl',
               prop: 'Berdiri',
-              tip: 'Pegang dumbbell dengan telapak saling berhadapan (posisi palu) untuk menebalkan lengan.'
+              tip: 'Pegang dumbbell dengan telapak saling berhadapan (posisi palu) untuk menebalkan lengan.',
+              setup: 'Berdiri tegak dengan dumbbell di samping paha dan telapak tangan menghadap ke dalam (genggaman netral).',
+              exec: 'Angkat dumbbell ke arah bahu dengan ibu jari mengarah ke atas, tahan sejenak, lalu turunkan perlahan.',
+              focus: 'Melatih otot brachialis di bawah biceps serta otot lengan bawah (forearms).',
+              avoid: 'Jangan memutar pergelangan tangan atau mengayunkan siku.'
             },
             withBench: {
               name: 'Seated / Standing Dumbbell Hammer Curl',
               prop: 'Bench / Berdiri',
-              tip: 'Kunci siku di samping rusuk dan angkat dumbbell dengan pergelangan tangan netral.'
+              tip: 'Kunci siku di samping rusuk dan angkat dumbbell dengan pergelangan tangan netral.',
+              setup: 'Duduk tegak di bench atau berdiri stabil dengan bahu rileks di samping badan.',
+              exec: 'Lakukan gerakan menekuk siku secara terkontrol tanpa momentum.',
+              focus: 'Ketebalan lengan atas dan kekuatan genggaman.',
+              avoid: 'Jangan menjatuhkan beban dengan cepat.'
+            },
+            gym: {
+              name: 'Rope Hammer Curl / Dumbbell Hammer Curl',
+              prop: 'Cable Station / Dumbbell',
+              tip: 'Gunakan rope attachment atau dumbbell dengan genggaman netral tanpa mengayun.',
+              setup: 'Pasang tali (rope) pada katrol bawah, genggam ujung tali dengan telapak saling berhadapan.',
+              exec: 'Tarik tali ke arah bahu sambil menjaga siku diam di sisi tubuh, lalu kembalikan perlahan.',
+              focus: 'Tegangan konstan pada brachialis dan brachioradialis.',
+              avoid: 'Jangan menarik siku ke belakang saat mengangkat beban.'
             }
           }
         ]
@@ -796,6 +1327,7 @@
             id: 'sab-1',
             category: 'Otot Besar',
             muscle: 'Paha Belakang & Bokong',
+            animType: 'rdl',
             sets: 4,
             reps: '8–12',
             restSec: 120,
@@ -803,18 +1335,36 @@
             noBench: {
               name: 'Dumbbell Romanian Deadlift (RDL)',
               prop: 'Berdiri',
-              tip: 'Dorong pinggul jauh ke belakang dengan lutut sedikit menekuk dan punggung tetap rata.'
+              tip: 'Dorong pinggul jauh ke belakang dengan lutut sedikit menekuk dan punggung tetap rata.',
+              setup: 'Berdiri selebar pinggul memegang sepasang dumbbell di depan paha, lutut sedikit ditekuk (15°), dan dada tegak.',
+              exec: 'Dorong pinggul lurus ke belakang (hip hinge) sambil menurunkan dumbbell menyusuri depan paha hingga pertengahan tulang kering, lalu dorong pinggul maju berdiri.',
+              focus: 'Rasakan regangan kuat pada paha belakang (hamstrings) saat pinggul terdorong ke belakang.',
+              avoid: 'Jangan membungkukkan punggung atas atau mengubah gerakan menjadi squat dengan menekuk lutut terlalu dalam.'
             },
             withBench: {
               name: 'Dumbbell Romanian Deadlift (RDL)',
               prop: 'Berdiri',
-              tip: 'Turunkan dumbbell menyusuri tulang kering hingga terasa regangan kuat di hamstring.'
+              tip: 'Turunkan dumbbell menyusuri tulang kering hingga terasa regangan kuat di hamstring.',
+              setup: 'Berdiri tegak dengan belikat terkunci dan dumbbell menempel dekat di depan paha.',
+              exec: 'Turunkan beban perlahan selama 3 detik hingga hamstring teregang maksimal, lalu dorong pinggul maju dan remas bokong.',
+              focus: 'Kontrol gerakan engsel pinggul (hip hinge) dengan punggung tetap lurus.',
+              avoid: 'Jangan menjauhkan dumbbell dari kaki karena akan membebani punggung bawah.'
+            },
+            gym: {
+              name: 'Barbell / Dumbbell Romanian Deadlift (RDL)',
+              prop: 'Barbell / Dumbbell',
+              tip: 'Geser bar/dumbbell dekat dengan paha dan tulang kering sambil mendorong pinggul ke belakang.',
+              setup: 'Genggam bar selebar bahu, kunci perut, dan pertahankan sudut lutut sedikit menekuk secara tetap.',
+              exec: 'Dorong pinggul ke belakang hingga bar berada di bawah lutut/tulang kering atas, lalu dorong pinggul kembali berdiri tegak.',
+              focus: 'Peregangan maksimal paha belakang dan dorongan kuat dari otot bokong.',
+              avoid: 'Jangan menghentakkan punggung bawah ke belakang di titik teratas.'
             }
           },
           {
             id: 'sab-2',
             category: 'Otot Besar',
             muscle: 'Bokong & Paha Depan',
+            animType: 'splitSquat',
             sets: 3,
             reps: '8–10 / kaki',
             restSec: 90,
@@ -822,18 +1372,36 @@
             noBench: {
               name: 'Dumbbell Bulgarian Split Squat / Reverse Lunge',
               prop: 'Kaki Belakang di Kursi',
-              tip: 'Letakkan punggung kaki belakang di atas kursi kokoh/sofa, turunkan pinggul lurus ke bawah.'
+              tip: 'Letakkan punggung kaki belakang di atas kursi kokoh/sofa, turunkan pinggul lurus ke bawah.',
+              setup: 'Berdiri membelakangi kursi kokoh/sofa, letakkan punggung kaki belakang di atas kursi, dan pegang dumbbell di samping.',
+              exec: 'Turunkan pinggul lurus ke bawah hingga paha depan sejajar lantai, lalu dorong kuat melalui tumit kaki depan naik.',
+              focus: 'Condongkan torso sedikit ke depan (15°) untuk memaksimalkan aktivasi bokong dan paha.',
+              avoid: 'Jangan berdiri terlalu dekat dengan kursi yang membuat lutut depan tertekan.'
             },
             withBench: {
               name: 'Bench Dumbbell Bulgarian Split Squat',
               prop: 'Flat Bench',
-              tip: 'Sandarkan kaki belakang di atas bench, condongkan torso sedikit ke depan untuk fokus glutes.'
+              tip: 'Sandarkan kaki belakang di atas bench, condongkan torso sedikit ke depan untuk fokus glutes.',
+              setup: 'Sandarkan punggung kaki belakang di atas flat bench, kaki depan melangkah cukup jauh ke depan.',
+              exec: 'Turunkan lutut belakang mendekati lantai secara terkontrol, lalu dorong naik tanpa mengunci lutut depan.',
+              focus: 'Kekuatan satu kaki yang seimbang pada bokong dan paha depan.',
+              avoid: 'Jangan mendorong menggunakan jari kaki belakang; fokus kerja pada kaki depan.'
+            },
+            gym: {
+              name: 'Bulgarian Split Squat / Walking Lunges',
+              prop: 'Bench / Dumbbell / Smith',
+              tip: 'Jaga keseimbangan dan dorong melalui tumit kaki depan untuk melatih glutes & quads.',
+              setup: 'Gunakan bench standar dengan sepasang dumbbell atau Smith Machine untuk stabilitas ekstra.',
+              exec: 'Turunkan pinggul dalam dengan kontrol penuh, lalu dorong kuat kembali ke posisi awal.',
+              focus: 'Peregangan dalam pada otot bokong di titik terbawah.',
+              avoid: 'Jangan membiarkan lutut depan melipat ke arah dalam.'
             }
           },
           {
             id: 'sab-3',
             category: 'Otot Besar',
             muscle: 'Paha Belakang',
+            animType: 'legCurl',
             sets: 3,
             reps: '10–12',
             restSec: 90,
@@ -841,18 +1409,36 @@
             noBench: {
               name: 'Dumbbell Stiff-Leg Deadlift / Sliding Leg Curl',
               prop: 'Berdiri / Handuk Lantai',
-              tip: 'Gunakan handuk di lantai licin untuk menarik tumit ke arah bokong sambil pinggul terangkat.'
+              tip: 'Gunakan handuk di lantai licin untuk menarik tumit ke arah bokong sambil pinggul terangkat.',
+              setup: 'Berbaring telentang dengan tumit di atas handuk lipat di lantai licin, angkat pinggul sedikit dari lantai.',
+              exec: 'Luruskan kaki perlahan ke depan sambil menjaga pinggul tetap terangkat, lalu tarik tumit kembali ke arah bokong.',
+              focus: 'Kontraksi intens pada paha belakang baik saat meluruskan maupun menarik kaki.',
+              avoid: 'Jangan menjatuhkan pinggul menyentuh lantai di tengah set.'
             },
             withBench: {
               name: 'Dumbbell Stiff-Leg Deadlift (Deficit)',
               prop: 'Berdiri di Atas Plat',
-              tip: 'Berdiri di atas plat beban untuk menambah kedalaman regangan otot paha belakang.'
+              tip: 'Berdiri di atas plat beban untuk menambah kedalaman regangan otot paha belakang.',
+              setup: 'Berdiri di atas plat beban setinggi 2–4 cm dengan kaki hampir lurus (lutut sangat sedikit menekuk).',
+              exec: 'Turunkan dumbbell perlahan hingga terasa regangan dalam di hamstring, lalu naik kembali terkontrol.',
+              focus: 'Peregangan maksimal serat hamstring di rentang gerak bawah.',
+              avoid: 'Jangan memaksakan turun lebih dalam jika punggung bawah mulai melengkung.'
+            },
+            gym: {
+              name: 'Seated / Lying Leg Curl Machine',
+              prop: 'Leg Curl Machine',
+              tip: 'Fokus kontraksi hamstring secara penuh di setiap repetisi dengan tempo terkontrol.',
+              setup: 'Atur posisi kursi dan bantalan kaki dengan pas sebelum memulai set.',
+              exec: 'Tekuk kaki penuh hingga titik maksimal, tahan 1 detik, lalu kembalikan dalam 3 detik.',
+              focus: 'Isolasi otot paha belakang dengan stabilitas penuh.',
+              avoid: 'Jangan menggunakan momentum ayunan tubuh.'
             }
           },
           {
             id: 'sab-4',
             category: 'Otot Besar',
             muscle: 'Bokong (Glutes)',
+            animType: 'hipThrust',
             sets: 3,
             reps: '12–15',
             restSec: 90,
@@ -860,18 +1446,36 @@
             noBench: {
               name: 'Dumbbell Glute Bridge (Single / Two-Leg)',
               prop: 'Lantai / Matras',
-              tip: 'Punggung atas di lantai, taruh dumbbell di lipatan pinggul dengan handuk, dorong pinggul ke atas.'
+              tip: 'Punggung atas di lantai, taruh dumbbell di lipatan pinggul dengan handuk, dorong pinggul ke atas.',
+              setup: 'Berbaring di matras dengan lutut ditekuk, telapak kaki selebar bahu, dan letakkan dumbbell di atas lipatan pinggul dengan alas handuk.',
+              exec: 'Dorong melalui tumit untuk mengangkat pinggul hingga lurus sejajar bahu-lutut, remas bokong 1–2 detik di atas, lalu turun pelan.',
+              focus: 'Kontraksi maksimal otot bokong (gluteus maximus) di puncak gerakan.',
+              avoid: 'Jangan melengkungkan pinggang berlebihan di atas (jaga tulang rusuk tetap terkunci ke bawah).'
             },
             withBench: {
               name: 'Bench Dumbbell Hip Thrust',
               prop: 'Flat Bench',
-              tip: 'Sandarkan tulang belikat di sisi bench, dorong pinggul ke atas dan remas bokong 1 detik.'
+              tip: 'Sandarkan tulang belikat di sisi bench, dorong pinggul ke atas dan remas bokong 1 detik.',
+              setup: 'Sandarkan bagian bawah tulang belikat di sisi flat bench, lutut ditekuk 90° saat di puncak, dan dumbbell di lipatan pinggul.',
+              exec: 'Turunkan pinggul terkontrol ke arah lantai, lalu dorong kuat ke atas hingga paha sejajar lantai.',
+              focus: 'Rentang gerak lebih besar dibanding lantai untuk hipertrofi bokong optimal.',
+              avoid: 'Jangan mendongakkan kepala ke belakang; arahkan pandangan ke depan.'
+            },
+            gym: {
+              name: 'Hip Thrust / Glute Bridge Machine',
+              prop: 'Hip Thrust Machine / Barbell + Bench',
+              tip: 'Dorong pinggul hingga sejajar dengan bahu dan lutut, remas bokong kuat di posisi atas.',
+              setup: 'Pasang bantalan busa pada bar atau sabuk mesin tepat di lipatan pinggul dan kunci punggung atas di sandaran.',
+              exec: 'Dorong pinggul ke atas secara eksplosif, tahan 1–2 detik sambil meremas bokong, lalu turunkan perlahan.',
+              focus: 'Beban maksimal pada otot bokong di titik kontraksi puncak.',
+              avoid: 'Jangan mendorong menggunakan ujung jari kaki.'
             }
           },
           {
             id: 'sab-5',
             category: 'Otot Kecil',
             muscle: 'Betis (Calves)',
+            animType: 'calfRaise',
             sets: 4,
             reps: '15–20',
             restSec: 60,
@@ -879,18 +1483,36 @@
             noBench: {
               name: 'Seated Dumbbell Calf Raise (Dumbbell di Lutut)',
               prop: 'Duduk di Kursi',
-              tip: 'Duduk di kursi, letakkan kedua dumbbell tegak di atas ujung paha/lutut lalu jinjit maksimal.'
+              tip: 'Duduk di kursi, letakkan kedua dumbbell tegak di atas ujung paha/lutut lalu jinjit maksimal.',
+              setup: 'Duduk tegak di kursi dengan lutut menekuk 90°, letakkan sepasang dumbbell tegak di atas paha bagian ujung dekat lutut.',
+              exec: 'Dorong ujung telapak kaki untuk berjinjit setinggi mungkin, tahan 1 detik di atas, lalu turunkan tumit perlahan.',
+              focus: 'Posisi lutut menekuk menargetkan otot betis dalam (soleus) yang merespons baik pada repetisi tinggi.',
+              avoid: 'Jangan memantul cepat tanpa menahan di puncak kontraksi.'
             },
             withBench: {
               name: 'Bench Seated Dumbbell Calf Raise',
               prop: 'Flat Bench + Plat',
-              tip: 'Duduk di bench dengan ujung telapak kaki di atas plat beban untuk rentang gerak penuh.'
+              tip: 'Duduk di bench dengan ujung telapak kaki di atas plat beban untuk rentang gerak penuh.',
+              setup: 'Duduk di ujung bench dengan ujung kaki di atas plat beban dan dumbbell bertumpu di atas lutut.',
+              exec: 'Turunkan tumit di bawah level plat, lalu jinjit setinggi mungkin dengan kendali penuh.',
+              focus: 'Otot betis soleus untuk ketebalan betis bawah.',
+              avoid: 'Jangan mengangkat paha dengan tangan untuk membantu beban.'
+            },
+            gym: {
+              name: 'Seated Calf Raise Machine',
+              prop: 'Seated Calf Machine',
+              tip: 'Turunkan tumit perlahan untuk regangan penuh lalu dorong naik dengan repetisi lebih tinggi.',
+              setup: 'Duduk di mesin betis duduk dengan bantalan tepat di atas lutut dan ujung kaki di pijakan.',
+              exec: 'Lakukan 15–20 repetisi terkontrol penuh dengan jeda 1 detik di atas.',
+              focus: 'Ketahanan dan hipertrofi otot betis soleus.',
+              avoid: 'Jangan memotong setengah rentang gerak di bagian bawah.'
             }
           },
           {
             id: 'sab-6',
             category: 'Otot Kecil',
             muscle: 'Core / Perut',
+            animType: 'corePlank',
             sets: 3,
             reps: '45–60 Dtk',
             restSec: 60,
@@ -898,12 +1520,29 @@
             noBench: {
               name: 'Plank / Dumbbell Dead Bug',
               prop: 'Lantai / Matras',
-              tip: 'Jaga punggung bawah tetap menempel di matras saat menurunkan tangan dan kaki berlawanan.'
+              tip: 'Jaga punggung bawah tetap menempel di matras saat menurunkan tangan dan kaki berlawanan.',
+              setup: 'Untuk Dead Bug: berbaring telentang, angkat lengan lurus ke atas dan lutut ditekuk 90°, tekan punggung bawah rata ke matras.',
+              exec: 'Turunkan tangan kanan ke belakang dan luruskan kaki kiri mendekati lantai secara perlahan, kembali, lalu ganti sisi.',
+              focus: 'Stabilitas otot perut dalam (transverse abdominis) dan perlindungan tulang belakang.',
+              avoid: 'Jangan biarkan punggung bawah terangkat melengkung dari lantai.'
             },
             withBench: {
               name: 'Bench Reverse Crunch / Plank',
               prop: 'Flat Bench / Matras',
-              tip: 'Pegang ujung bench di belakang kepala dan angkat pinggul terkontrol untuk melatih perut bawah.'
+              tip: 'Pegang ujung bench di belakang kepala dan angkat pinggul terkontrol untuk melatih perut bawah.',
+              setup: 'Berbaring di bench sambil memegang pinggiran bench di belakang kepala untuk stabilitas.',
+              exec: 'Angkat lutut dan gulung pinggul sedikit lepas dari bench menuju dada, lalu turunkan perlahan.',
+              focus: 'Aktivasi otot perut bagian bawah tanpa mengayunkan kaki.',
+              avoid: 'Jangan menjatuhkan kaki lurus ke bawah dengan cepat.'
+            },
+            gym: {
+              name: 'Cable Crunch / Ab Wheel Rollout',
+              prop: 'Cable Station / Ab Wheel',
+              tip: 'Kunci core agar pinggang tidak melengkung dan jaga ketegangan perut sepanjang gerakan.',
+              setup: 'Berlutut di matras memegang Ab Wheel di bawah bahu dengan perut dan bokong dikencangkan.',
+              exec: 'Gelindingkan roda ke depan sejauh kemampuan menjaga punggung tetap netral, lalu tarik kembali menggunakan perut.',
+              focus: 'Kekuatan anti-ekstensi core secara menyeluruh.',
+              avoid: 'Jangan membiarkan pinggul turun melengkung ke lantai.'
             }
           }
         ]
@@ -931,9 +1570,630 @@
     ];
 
     // =========================================================================
+    // 1B. MESIN ILUSTRASI BIOMEKANIK SVG ANIMASI (100% OFFLINE VECTOR)
+    // =========================================================================
+    const BIOMECHANICS_SCENES = {
+      benchPress: {
+        labelStart: 'Posisi Bawah (Siku Turun)',
+        labelPeak: 'Posisi Puncak (Dorong Atas)',
+        render(t) {
+          // t: 0 = bawah, 1 = atas
+          const handY = 98 - t * 44;
+          const elbowX = 122 + t * 14;
+          const elbowY = 122 - t * 34;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <!-- Lantai / Bench -->
+              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="82" y1="132" x2="82" y2="145" stroke="#475569" stroke-width="3"/>
+              <line x1="182" y1="132" x2="182" y2="145" stroke="#475569" stroke-width="3"/>
+              <!-- Tubuh Berbaring -->
+              <circle cx="88" cy="112" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="100" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Paha & Kaki -->
+              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Otot Dada -->
+              <ellipse cx="122" cy="111" rx="14" ry="7" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan & Dumbbell -->
+              <polyline points="116,115 ${elbowX},${elbowY} 128,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="114" y="${handY - 6}" width="28" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Panah Arah Gerak -->
+              <line x1="162" y1="100" x2="162" y2="52" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="162,46 157,55 167,55" fill="#2dd4bf"/>
+              <polygon points="162,106 157,97 167,97" fill="#64748b"/>
+            </svg>
+          `;
+        }
+      },
+      inclinePress: {
+        labelStart: 'Posisi Bawah (Dada Atas)',
+        labelPeak: 'Posisi Puncak (Dorong Diagonal)',
+        render(t) {
+          const handX = 126 + t * 18;
+          const handY = 92 - t * 40;
+          const elbowX = 108 + t * 22;
+          const elbowY = 108 - t * 30;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="150" x2="260" y2="150" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Incline Bench -->
+              <line x1="75" y1="126" x2="132" y2="82" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+              <line x1="132" y1="126" x2="178" y2="126" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+              <line x1="92" y1="115" x2="92" y2="150" stroke="#475569" stroke-width="3"/>
+              <line x1="166" y1="126" x2="166" y2="150" stroke="#475569" stroke-width="3"/>
+              <!-- Tubuh -->
+              <circle cx="96" cy="84" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="104" y1="92" x2="142" y2="120" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="142,120 182,120 194,149" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Dada Atas -->
+              <ellipse cx="116" cy="96" rx="12" ry="6" transform="rotate(-35 116 96)" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan & Dumbbell -->
+              <polyline points="112,96 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="${handX - 13}" y="${handY - 6}" width="26" height="11" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Panah Diagonal -->
+              <line x1="158" y1="90" x2="176" y2="50" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="179,44 170,51 179,55" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      chestFly: {
+        labelStart: 'Lengan Terbuka (Regangan Dada)',
+        labelPeak: 'Lengan Rapat (Kontraksi Dada)',
+        render(t) {
+          const handX = 104 + t * 28;
+          const handY = 98 - t * 44;
+          const elbowX = 96 + t * 34;
+          const elbowY = 114 - t * 36;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="88" cy="112" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="100" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="122" cy="111" rx="15" ry="7" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Busur Gerak -->
+              <path d="M 102 98 Q 108 62 132 54" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="136,53 127,51 129,59" fill="#2dd4bf"/>
+              <polyline points="118,114 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+            </svg>
+          `;
+        }
+      },
+      singleRow: {
+        labelStart: 'Lengan Lurus ke Bawah',
+        labelPeak: 'Tarik Siku ke Arah Pinggul',
+        render(t) {
+          const handX = 148 - t * 24;
+          const handY = 128 - t * 38;
+          const elbowX = 146 - t * 34;
+          const elbowY = 104 - t * 38;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Kursi / Bench Tumpuan -->
+              <rect x="148" y="106" width="54" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="156" y1="113" x2="156" y2="152" stroke="#475569" stroke-width="3"/>
+              <line x1="194" y1="113" x2="194" y2="152" stroke="#475569" stroke-width="3"/>
+              <!-- Tubuh Condong -->
+              <circle cx="172" cy="70" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="162" y1="78" x2="104" y2="92" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Tangan Tumpuan & Kaki -->
+              <line x1="158" y1="80" x2="168" y2="106" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+              <polyline points="104,92 94,124 88,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Otot Lats -->
+              <ellipse cx="134" cy="88" rx="18" ry="7" transform="rotate(-14 134 88)" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Tarik & Dumbbell -->
+              <polyline points="150,82 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="${handX - 13}" y="${handY - 5}" width="26" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Panah Tarik ke Pinggul -->
+              <line x1="126" y1="126" x2="108" y2="86" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="105,80 104,90 113,86" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      bentRow: {
+        labelStart: 'Condong 45° — Lengan Lurus',
+        labelPeak: 'Tarik Kedua Siku ke Belakang',
+        render(t) {
+          const handX = 160 - t * 24;
+          const handY = 122 - t * 34;
+          const elbowX = 156 - t * 36;
+          const elbowY = 98 - t * 36;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="176" cy="60" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="166" y1="68" x2="112" y2="96" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="112,96 122,124 114,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Punggung Tengah & Lats -->
+              <ellipse cx="138" cy="86" rx="18" ry="7" transform="rotate(-26 138 86)" fill="#f43f5e" class="muscle-glow"/>
+              <polyline points="156,74 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="${handX - 13}" y="${handY - 5}" width="26" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="136" y1="120" x2="116" y2="84" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="113,78 113,88 121,84" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      pullover: {
+        labelStart: 'Beban di Atas Dada',
+        labelPeak: 'Regangan ke Belakang Kepala',
+        render(t) {
+          // t=0 atas dada, t=1 belakang kepala
+          const angle = (-90 - t * 75) * (Math.PI / 180);
+          const shX = 114;
+          const shY = 114;
+          const len = 54;
+          const handX = shX + Math.cos(angle) * len;
+          const handY = shY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="88" cy="112" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="99" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Lats -->
+              <ellipse cx="126" cy="119" rx="16" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Busur Pullover -->
+              <path d="M 114 56 A 58 58 0 0 0 58 102" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="57,106 54,97 62,99" fill="#2dd4bf"/>
+              <line x1="${shX}" y1="${shY}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+            </svg>
+          `;
+        }
+      },
+      overheadPress: {
+        labelStart: 'Sejajar Telinga / Bahu',
+        labelPeak: 'Dorong Lurus ke Atas Kepala',
+        render(t) {
+          const handY = 58 - t * 34;
+          const elbowY = 72 - t * 32;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Tampak Depan Berdiri -->
+              <circle cx="140" cy="48" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <rect x="124" y="62" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+              <line x1="131" y1="106" x2="127" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <line x1="149" y1="106" x2="153" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <!-- Highlight Bahu -->
+              <circle cx="121" cy="66" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <circle cx="159" cy="66" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Kiri & Kanan -->
+              <polyline points="122,66 104,${elbowY} 110,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="158,66 176,${elbowY} 170,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="98" y="${handY - 5}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <rect x="158" y="${handY - 5}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Panah -->
+              <line x1="82" y1="62" x2="82" y2="24" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="82,18 77,27 87,27" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      lateralRaise: {
+        labelStart: 'Lengan di Samping Paha',
+        labelPeak: 'Angkat Sejajar Bahu (Huruf T)',
+        render(t) {
+          const handXLeft = 114 - t * 38;
+          const handY = 104 - t * 38;
+          const handXRight = 166 + t * 38;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="140" cy="46" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <rect x="124" y="60" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+              <line x1="131" y1="104" x2="127" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <line x1="149" y1="104" x2="153" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <!-- Highlight Bahu Samping -->
+              <circle cx="120" cy="65" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <circle cx="160" cy="65" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan -->
+              <line x1="122" y1="65" x2="${handXLeft}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <line x1="158" y1="65" x2="${handXRight}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="${handXLeft - 8}" y="${handY - 6}" width="16" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <rect x="${handXRight - 8}" y="${handY - 6}" width="16" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Busur Angkat -->
+              <path d="M 106 104 Q 82 90 74 68" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="73,63 70,72 78,70" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      rearDeltFly: {
+        labelStart: 'Badan Condong — Tangan di Bawah',
+        labelPeak: 'Buka Sayap ke Samping Bahu',
+        render(t) {
+          const handX = 166 - t * 18;
+          const handY = 122 - t * 44;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="180" cy="68" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="170" y1="74" x2="112" y2="92" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="112,92 122,122 114,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Bahu Belakang -->
+              <circle cx="160" cy="75" r="9" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="160" y1="76" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M 168 122 Q 146 105 148 80" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="149,74 143,82 152,83" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      shrugs: {
+        labelStart: 'Bahu Rileks ke Bawah',
+        labelPeak: 'Angkat Bahu ke Arah Telinga',
+        render(t) {
+          const shY = 66 - t * 11;
+          const handY = 112 - t * 11;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="140" cy="44" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <rect x="124" y="62" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+              <line x1="131" y1="106" x2="127" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <line x1="149" y1="106" x2="153" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <!-- Highlight Traps Atas -->
+              <polygon points="122,64 134,54 146,54 158,64" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="118" y1="${shY}" x2="114" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <line x1="162" y1="${shY}" x2="166" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="104" y="${handY - 4}" width="20" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <rect x="156" y="${handY - 4}" width="20" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="94" y1="72" x2="94" y2="48" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="94,42 89,51 99,51" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      bicepCurl: {
+        labelStart: 'Lengan Lurus di Samping',
+        labelPeak: 'Tekuk Siku ke Arah Bahu',
+        render(t) {
+          const angle = (90 - t * 135) * (Math.PI / 180);
+          const elX = 136;
+          const elY = 92;
+          const len = 34;
+          const handX = elX + Math.cos(angle) * len;
+          const handY = elY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="136" cy="36" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="136" y1="48" x2="136" y2="104" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+              <line x1="136" y1="104" x2="136" y2="156" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+              <!-- Highlight Biceps -->
+              <ellipse cx="141" cy="74" rx="6" ry="12" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Atas Diam + Lengan Bawah Bergerak -->
+              <line x1="136" y1="56" x2="${elX}" y2="${elY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="${elX}" y1="${elY}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M 142 126 A 36 36 0 0 0 164 70" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="163,64 159,73 168,72" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      hammerCurl: {
+        labelStart: 'Genggaman Netral di Bawah',
+        labelPeak: 'Angkat Ibu Jari ke Atas',
+        render(t) {
+          return BIOMECHANICS_SCENES.bicepCurl.render(t);
+        }
+      },
+      tricepExtension: {
+        labelStart: 'Tekuk Siku di Belakang Kepala',
+        labelPeak: 'Luruskan Siku ke Atas',
+        render(t) {
+          const handX = 120 + t * 18;
+          const handY = 58 - t * 38;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="144" cy="54" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="140" y1="66" x2="140" y2="116" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+              <line x1="140" y1="116" x2="140" y2="156" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+              <!-- Highlight Triceps -->
+              <ellipse cx="133" cy="52" rx="5" ry="12" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Atas Vertikal -->
+              <polyline points="138,68 136,42 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="${handX - 11}" y="${handY - 5}" width="22" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="106" y1="58" x2="106" y2="22" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="106,16 101,25 111,25" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      skullCrusher: {
+        labelStart: 'Tekuk Siku ke Samping Kepala',
+        labelPeak: 'Luruskan Siku ke Atas',
+        render(t) {
+          const handX = 94 + t * 24;
+          const handY = 106 - t * 44;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="96" cy="112" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="107" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="114" cy="96" rx="5" ry="11" fill="#f43f5e" class="muscle-glow"/>
+              <polyline points="118,114 118,86 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M 88 104 Q 90 72 114 62" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="119,60 110,59 113,67" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      armSuperset: {
+        labelStart: '1. Curl Lengan Depan',
+        labelPeak: '2. Kickback Lengan Belakang',
+        render(t) {
+          // Transisi dari posisi curl tegak ke posisi kickback condong
+          if (t < 0.5) {
+            const p = t * 2;
+            return BIOMECHANICS_SCENES.bicepCurl.render(p);
+          }
+          const p = (t - 0.5) * 2;
+          const handX = 148 - p * 36;
+          const handY = 114 - p * 32;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="176" cy="64" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="166" y1="72" x2="112" y2="96" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="112,96 122,124 114,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="144" cy="76" rx="11" ry="5" transform="rotate(-15 144 76)" fill="#f43f5e" class="muscle-glow"/>
+              <polyline points="158,76 142,84 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M 146 116 Q 124 106 112 86" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="109,81 110,90 118,86" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      squat: {
+        labelStart: 'Posisi Bawah (Paha Sejajar Lantai)',
+        labelPeak: 'Dorong Tumit Berdiri Tegak',
+        render(t) {
+          // t=0 jongkok bawah, t=1 berdiri tegak
+          const hipX = 110 + t * 24;
+          const hipY = 116 - t * 32;
+          const kneeX = 158 - t * 20;
+          const kneeY = 116 + t * 4;
+          const headX = 136 - t * 2;
+          const headY = 62 - t * 28;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="${headX}" cy="${headY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="${headX - 4}" y1="${headY + 11}" x2="${hipX}" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Paha & Betis -->
+              <line x1="${hipX}" y1="${hipY}" x2="${kneeX}" y2="${kneeY}" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round"/>
+              <line x1="${kneeX}" y1="${kneeY}" x2="136" y2="154" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round"/>
+              <!-- Highlight Paha Depan & Bokong -->
+              <ellipse cx="${(hipX + kneeX) / 2}" cy="${(hipY + kneeY) / 2 - 4}" rx="15" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Dumbbell di Dada -->
+              <polyline points="${headX - 2},${headY + 16} ${headX + 14},${headY + 26}" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="${headX + 10}" y="${headY + 18}" width="12" height="18" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Panah Naik-Turun -->
+              <line x1="186" y1="118" x2="186" y2="74" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="186,68 181,77 191,77" fill="#2dd4bf"/>
+              <polygon points="186,124 181,115 191,115" fill="#64748b"/>
+            </svg>
+          `;
+        }
+      },
+      lunge: {
+        labelStart: 'Turun Lutut Membentuk 90°',
+        labelPeak: 'Dorong Kaki Depan Berdiri',
+        render(t) {
+          const hipY = 114 - t * 28;
+          const backKneeY = 146 - t * 24;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="136" cy="${hipY - 52}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="136" y1="${hipY - 40}" x2="136" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Kaki Depan -->
+              <polyline points="136,${hipY} 174,116 174,154" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Kaki Belakang -->
+              <polyline points="136,${hipY} 104,${backKneeY} 84,154" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Paha Depan -->
+              <ellipse cx="156" cy="${(hipY + 116) / 2}" rx="14" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Dumbbell di Samping -->
+              <line x1="136" y1="${hipY - 34}" x2="136" y2="${hipY + 6}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="124" y="${hipY + 2}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="204" y1="118" x2="204" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="204,76 199,85 209,85" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      splitSquat: {
+        labelStart: 'Kaki Belakang di Kursi/Bench',
+        labelPeak: 'Dorong Tumit Depan Naik',
+        render(t) {
+          const hipY = 114 - t * 26;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Kursi / Bench Belakang -->
+              <rect x="52" y="114" width="44" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="60" y1="121" x2="60" y2="156" stroke="#475569" stroke-width="3"/>
+              <line x1="88" y1="121" x2="88" y2="156" stroke="#475569" stroke-width="3"/>
+              <circle cx="144" cy="${hipY - 52}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="140" y1="${hipY - 40}" x2="136" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="136,${hipY} 178,116 178,154" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="136,${hipY} 102,132 76,113" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="136" cy="${hipY + 4}" rx="12" ry="8" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="140" y1="${hipY - 34}" x2="140" y2="${hipY + 6}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="128" y="${hipY + 2}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+            </svg>
+          `;
+        }
+      },
+      legCurl: {
+        labelStart: 'Kaki Lurus Tengkurap',
+        labelPeak: 'Tekuk Tumit ke Arah Bokong',
+        render(t) {
+          const angle = (0 - t * 95) * (Math.PI / 180);
+          const kneeX = 166;
+          const kneeY = 132;
+          const len = 48;
+          const footX = kneeX + Math.cos(angle) * len;
+          const footY = kneeY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="72" cy="126" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="83" y1="132" x2="166" y2="132" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Highlight Paha Belakang -->
+              <ellipse cx="144" cy="126" rx="18" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Betis & Dumbbell di Kaki -->
+              <line x1="${kneeX}" y1="${kneeY}" x2="${footX}" y2="${footY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+              <circle cx="${footX}" cy="${footY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M 216 126 A 48 48 0 0 0 172 82" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="167,81 175,78 174,86" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      rdl: {
+        labelStart: 'Dorong Pinggul ke Belakang',
+        labelPeak: 'Berdiri Tegak & Remas Bokong',
+        render(t) {
+          // t=0 membungkuk hip hinge, t=1 berdiri tegak
+          const hipX = 114 + t * 22;
+          const headX = 178 - t * 42;
+          const headY = 74 - t * 38;
+          const handX = 166 - t * 24;
+          const handY = 122 - t * 30;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="${headX}" cy="${headY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="${headX - 6}" y1="${headY + 10}" x2="${hipX}" y2="92" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="${hipX},92 134,124 134,154" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Hamstring & Glutes -->
+              <ellipse cx="${hipX + 4}" cy="108" rx="9" ry="16" transform="rotate(-18 ${hipX} 108)" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan & Dumbbell -->
+              <line x1="${headX - 12}" y1="${headY + 18}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="${handX - 12}" y="${handY - 5}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <!-- Panah Pinggul ke Belakang -->
+              <line x1="136" y1="82" x2="104" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="98,82 107,77 107,87" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      hipThrust: {
+        labelStart: 'Pinggul Turun Terkontrol',
+        labelPeak: 'Dorong Pinggul Lurus & Remas Bokong',
+        render(t) {
+          const hipY = 134 - t * 34;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="84" cy="130" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="95" y1="134" x2="148" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="148,${hipY} 186,102 198,144" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Glutes -->
+              <ellipse cx="146" cy="${hipY + 5}" rx="13" ry="8" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Dumbbell di Lipatan Pinggul -->
+              <rect x="138" y="${hipY - 12}" width="22" height="11" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="149" y1="132" x2="149" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="149,76 144,85 154,85" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      calfRaise: {
+        labelStart: 'Tumit Turun Regangan Penuh',
+        labelPeak: 'Jinjit Setinggi Mungkin',
+        render(t) {
+          const liftY = t * 14;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Step / Pijakan -->
+              <rect x="116" y="148" width="44" height="10" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <circle cx="138" cy="${36 - liftY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="138" y1="${48 - liftY}" x2="138" y2="${98 - liftY}" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+              <line x1="138" y1="${98 - liftY}" x2="138" y2="${142 - liftY}" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+              <!-- Telapak Jinjit -->
+              <line x1="136" y1="${142 - liftY}" x2="152" y2="148" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <!-- Highlight Betis -->
+              <ellipse cx="132" cy="${124 - liftY}" rx="6" ry="12" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Dumbbell -->
+              <line x1="138" y1="${54 - liftY}" x2="138" y2="${98 - liftY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <rect x="126" y="${94 - liftY}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="184" y1="146" x2="184" y2="114" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="184,108 179,117 189,117" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      coreCrunch: {
+        labelStart: 'Punggung di Matras',
+        labelPeak: 'Gulung Bahu & Dada ke Lutut',
+        render(t) {
+          const headX = 86 + t * 24;
+          const headY = 128 - t * 32;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="${headX}" cy="${headY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <path d="M ${headX + 8} ${headY + 8} Q 124 134 152 134" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="152,134 184,104 204,144" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Core / Perut -->
+              <ellipse cx="132" cy="126" rx="16" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Dumbbell di Dada -->
+              <rect x="${headX + 10}" y="${headY + 4}" width="18" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <path d="M 84 114 Q 94 92 118 86" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="124,85 115,83 117,91" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      corePlank: {
+        labelStart: 'Posisi Awal Dead Bug / Plank',
+        labelPeak: 'Rentangkan Tangan & Kaki Berlawanan',
+        render(t) {
+          const armAngle = (-90 - t * 65) * (Math.PI / 180);
+          const handX = 104 + Math.cos(armAngle) * 34;
+          const handY = 126 + Math.sin(armAngle) * 34;
+          const footX = 186 + t * 28;
+          const footY = 106 + t * 24;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle cx="84" cy="128" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="95" y1="134" x2="158" y2="134" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Highlight Core -->
+              <ellipse cx="130" cy="128" rx="20" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan & Kaki Berlawanan -->
+              <line x1="104" y1="128" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <polyline points="158,134 166,106 ${footX},${footY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          `;
+        }
+      }
+    };
+
+    // =========================================================================
     // 2. STATE APLIKASI & LOCALSTORAGE PERSISTENCE
     // =========================================================================
-    const STORAGE_KEY = 'dumbbellfit_tracker_state_v1';
+    const STORAGE_KEY = 'dumbbellfit_tracker_state_v2';
 
     // Deteksi hari ini (0 = Minggu, 1 = Senin, ..., 6 = Sabtu)
     function getTodayDayId() {
@@ -944,26 +2204,50 @@
     const defaultState = {
       selectedDayId: getTodayDayId(),
       activeView: 'workout', // 'workout' | 'summary'
-      mode: 'noBench', // 'noBench' | 'withBench'
+      mode: 'noBench', // 'noBench' | 'withBench' | 'gym'
       muscleFilter: 'all', // 'all' | 'Otot Besar' | 'Otot Kecil'
       completed: {}, // { 'sen-1': true, 'kam-rest': true }
-      weights: {}    // { 'sen-1': '10', 'sen-2': '12.5' }
+      weightsByMode: {
+        noBench: {},
+        withBench: {},
+        gym: {}
+      }
     };
 
     let appState = loadState();
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...defaultState };
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('dumbbellfit_tracker_state_v1');
+        if (!raw) return {
+          ...defaultState,
+          weightsByMode: { noBench: {}, withBench: {}, gym: {} }
+        };
         const parsed = JSON.parse(raw);
+        const validModes = ['noBench', 'withBench', 'gym'];
+        const safeMode = validModes.includes(parsed.mode) ? parsed.mode : 'noBench';
+
+        // Migrasi otomatis jika sebelumnya memakai struktur weights tunggal
+        const legacyWeights = parsed.weights && typeof parsed.weights === 'object' ? parsed.weights : {};
+        const mergedWeightsByMode = {
+          noBench: { ...legacyWeights, ...(parsed.weightsByMode?.noBench || {}) },
+          withBench: { ...legacyWeights, ...(parsed.weightsByMode?.withBench || {}) },
+          gym: { ...(parsed.weightsByMode?.gym || {}) }
+        };
+
         return {
           ...defaultState,
           ...parsed,
-          selectedDayId: parsed.selectedDayId || getTodayDayId()
+          mode: safeMode,
+          selectedDayId: parsed.selectedDayId || getTodayDayId(),
+          completed: parsed.completed || {},
+          weightsByMode: mergedWeightsByMode
         };
       } catch (e) {
-        return { ...defaultState };
+        return {
+          ...defaultState,
+          weightsByMode: { noBench: {}, withBench: {}, gym: {} }
+        };
       }
     }
 
@@ -973,6 +2257,20 @@
       } catch (e) {
         console.warn('Gagal menyimpan ke localStorage:', e);
       }
+    }
+
+    function getModeVariant(ex) {
+      return ex[appState.mode] || ex.noBench || ex.withBench;
+    }
+
+    function getModeBadgeText() {
+      if (appState.mode === 'noBench') return '🏠 Tanpa Bench (Rumah)';
+      if (appState.mode === 'withBench') return '🪑 Dumbbell + Bench';
+      return '🏋️ Mode Gym (Lengkap)';
+    }
+
+    function getExerciseWeight(itemId) {
+      return appState.weightsByMode?.[appState.mode]?.[itemId] || '';
     }
 
     // =========================================================================
@@ -1146,7 +2444,10 @@
     }
 
     function updateExerciseWeight(itemId, value) {
-      appState.weights[itemId] = value;
+      if (!appState.weightsByMode[appState.mode]) {
+        appState.weightsByMode[appState.mode] = {};
+      }
+      appState.weightsByMode[appState.mode][itemId] = value;
       saveState();
     }
 
@@ -1163,15 +2464,13 @@
       renderAll();
     }
 
-    function toggleWorkoutMode() {
-      appState.mode = appState.mode === 'noBench' ? 'withBench' : 'noBench';
+    function setWorkoutMode(newMode) {
+      const validModes = ['noBench', 'withBench', 'gym'];
+      if (!validModes.includes(newMode) || appState.mode === newMode) return;
+      appState.mode = newMode;
       saveState();
       renderAll();
-      showToast(
-        appState.mode === 'noBench'
-          ? 'Mode: Dumbbell Tanpa Bench (Rumah)'
-          : 'Mode: Dumbbell + Bench (Gym)'
-      );
+      showToast(`Mode aktif: ${getModeBadgeText()}`);
     }
 
     function switchMainView(viewName) {
@@ -1219,19 +2518,165 @@
     }
 
     // =========================================================================
+    // 4B. MODAL ILUSTRASI BIOMEKANIK & PANDUAN EKSEKUSI GERAKAN
+    // =========================================================================
+    let guideAnimFrameId = null;
+    let guideAnimPlaying = true;
+    let guideAnimStartTime = 0;
+    let activeGuideSceneKey = 'benchPress';
+
+    function renderGuideSvgFrame(t) {
+      const stage = document.getElementById('guideSvgStage');
+      const scene = BIOMECHANICS_SCENES[activeGuideSceneKey] || BIOMECHANICS_SCENES.benchPress;
+      if (stage) {
+        stage.innerHTML = scene.render(t);
+      }
+    }
+
+    function startGuideAnimationLoop() {
+      stopGuideAnimationLoop();
+      guideAnimPlaying = true;
+      guideAnimStartTime = performance.now();
+      updateGuideControlButtons(null);
+
+      function tick(now) {
+        if (!guideAnimPlaying) return;
+        const elapsed = (now - guideAnimStartTime) / 1000;
+        // Siklus 2.6 detik bolak-balik mulus (0 -> 1 -> 0)
+        const t = 0.5 - 0.5 * Math.cos((elapsed * Math.PI * 2) / 2.6);
+        renderGuideSvgFrame(t);
+        guideAnimFrameId = requestAnimationFrame(tick);
+      }
+      guideAnimFrameId = requestAnimationFrame(tick);
+    }
+
+    function stopGuideAnimationLoop() {
+      if (guideAnimFrameId) {
+        cancelAnimationFrame(guideAnimFrameId);
+        guideAnimFrameId = null;
+      }
+    }
+
+    function updateGuideControlButtons(staticPhase) {
+      const toggleBtn = document.getElementById('guideToggleAnimBtn');
+      const iconEl = document.getElementById('guideAnimIcon');
+      const textEl = document.getElementById('guideAnimText');
+      const startBtn = document.getElementById('guidePoseStartBtn');
+      const peakBtn = document.getElementById('guidePosePeakBtn');
+      const phaseLabel = document.getElementById('guidePosePhaseLabel');
+      const scene = BIOMECHANICS_SCENES[activeGuideSceneKey] || BIOMECHANICS_SCENES.benchPress;
+
+      if (guideAnimPlaying) {
+        toggleBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow';
+        iconEl.textContent = '⏸';
+        textEl.textContent = 'Jeda';
+        startBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700';
+        peakBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700';
+        phaseLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span><span>Simulasi Gerakan Aktif</span>`;
+      } else {
+        toggleBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 border border-teal-500/40';
+        iconEl.textContent = '▶';
+        textEl.textContent = 'Putar';
+        if (staticPhase === 0) {
+          startBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-sky-500 text-navy-950 font-bold text-xs shadow';
+          peakBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 text-slate-300 font-semibold text-xs border border-slate-700';
+          phaseLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span><span>${scene.labelStart}</span>`;
+        } else {
+          peakBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-sky-500 text-navy-950 font-bold text-xs shadow';
+          startBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 text-slate-300 font-semibold text-xs border border-slate-700';
+          phaseLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span><span>${scene.labelPeak}</span>`;
+        }
+      }
+    }
+
+    function toggleGuideAnimation() {
+      if (guideAnimPlaying) {
+        guideAnimPlaying = false;
+        stopGuideAnimationLoop();
+        renderGuideSvgFrame(1);
+        updateGuideControlButtons(1);
+      } else {
+        startGuideAnimationLoop();
+      }
+    }
+
+    function setGuideStaticPhase(phaseVal) {
+      guideAnimPlaying = false;
+      stopGuideAnimationLoop();
+      renderGuideSvgFrame(phaseVal);
+      updateGuideControlButtons(phaseVal);
+    }
+
+    function openExerciseGuide(exId) {
+      let foundEx = null;
+      for (const day of SCHEDULE_DATA) {
+        if (!day.exercises) continue;
+        const match = day.exercises.find(item => item.id === exId);
+        if (match) {
+          foundEx = match;
+          break;
+        }
+      }
+      if (!foundEx) return;
+
+      const variant = getModeVariant(foundEx);
+      const isBig = foundEx.category === 'Otot Besar';
+      activeGuideSceneKey = foundEx.animType || 'benchPress';
+
+      document.getElementById('guideModalBadges').innerHTML = `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+          isBig ? 'bg-blue-500/15 text-blue-300 border-blue-500/30' : 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+        }">
+          <span class="w-1.5 h-1.5 rounded-full ${isBig ? 'bg-blue-400' : 'bg-purple-400'}"></span>
+          ${foundEx.category}
+        </span>
+        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${foundEx.muscle}</span>
+        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">${getModeBadgeText()}</span>
+      `;
+
+      document.getElementById('guideModalTitle').textContent = variant.name;
+      document.getElementById('guideModalProp').textContent = `📍 Posisi / Alat: ${variant.prop} • ${foundEx.sets} Set × ${foundEx.reps}`;
+      document.getElementById('guideStepSetup').textContent = variant.setup || variant.tip;
+      document.getElementById('guideStepExec').textContent = variant.exec || variant.tip;
+      document.getElementById('guideStepFocus').textContent = `Target utama: ${foundEx.muscle}. ${variant.tip}`;
+      document.getElementById('guideStepAvoid').textContent = variant.avoid || 'Hindari mengayunkan badan atau mengorbankan postur punggung demi menambah beban.';
+
+      const modal = document.getElementById('exerciseGuideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('guideModalBody').scrollTop = 0;
+
+      startGuideAnimationLoop();
+    }
+
+    function closeExerciseGuideModal(e) {
+      if (!e || e.target.id === 'exerciseGuideModal') {
+        stopGuideAnimationLoop();
+        const modal = document.getElementById('exerciseGuideModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
     // 5. RENDERING UI (NAVIGASI HARI, KARTU GERAKAN, & REKAP MINGGUAN)
     // =========================================================================
     function renderHeader() {
-      // Update Mode Button
-      const modeLabel = document.getElementById('modeLabel');
-      const modeIcon = document.getElementById('modeIcon');
-      if (appState.mode === 'noBench') {
-        modeLabel.textContent = 'Tanpa Bench';
-        modeIcon.className = 'w-2 h-2 rounded-full bg-teal-400';
-      } else {
-        modeLabel.textContent = '+ Bench (Gym)';
-        modeIcon.className = 'w-2 h-2 rounded-full bg-blue-400';
-      }
+      // Update 3 Mode Switcher Buttons
+      const modeConfigs = [
+        { id: 'noBench', activeClass: 'bg-teal-500 text-navy-950 shadow-sm' },
+        { id: 'withBench', activeClass: 'bg-sky-400 text-navy-950 shadow-sm' },
+        { id: 'gym', activeClass: 'bg-amber-400 text-navy-950 shadow-sm' }
+      ];
+      modeConfigs.forEach(cfg => {
+        const btn = document.getElementById(`modeBtn-${cfg.id}`);
+        if (!btn) return;
+        if (appState.mode === cfg.id) {
+          btn.className = `tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${cfg.activeClass}`;
+        } else {
+          btn.className = 'tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-400 hover:text-slate-200';
+        }
+      });
 
       // Update Progres Mingguan
       const weekly = getWeeklyStats();
@@ -1382,7 +2827,7 @@
                 <span class="w-2 h-2 rounded-full bg-purple-400"></span> ${smallCount} Otot Kecil
               </span>
             </div>
-            <span class="text-slate-400 font-medium">${appState.mode === 'noBench' ? '🏠 Rumah' : '🏋️ Gym'}</span>
+            <span class="text-slate-300 font-semibold">${getModeBadgeText()}</span>
           </div>
         </section>
 
@@ -1427,9 +2872,9 @@
     }
 
     function renderExerciseCard(ex, idx) {
-      const variant = appState.mode === 'noBench' ? ex.noBench : ex.withBench;
+      const variant = getModeVariant(ex);
       const isDone = !!appState.completed[ex.id];
-      const savedWeight = appState.weights[ex.id] || '';
+      const savedWeight = getExerciseWeight(ex.id);
       const isBigMuscle = ex.category === 'Otot Besar';
 
       // Badge warna kategori otot (Biru = Otot Besar, Ungu = Otot Kecil)
@@ -1440,6 +2885,9 @@
       const cardStateClass = isDone
         ? 'bg-emerald-950/25 border-emerald-500/40'
         : 'bg-navy-850 border-slate-800 hover:border-slate-700';
+
+      const scene = BIOMECHANICS_SCENES[ex.animType] || BIOMECHANICS_SCENES.benchPress;
+      const miniThumbSvg = scene.render(0.75);
 
       return `
         <article class="rounded-2xl border p-4 transition-all duration-200 ${cardStateClass}">
@@ -1481,10 +2929,23 @@
             </button>
           </div>
 
-          <!-- Tips Eksekusi Singkat -->
-          <p class="mt-2.5 text-xs text-slate-400 leading-relaxed bg-navy-900/60 rounded-xl px-3 py-2 border border-slate-800/80">
-            💡 ${variant.tip}
-          </p>
+          <!-- Thumbnail Ilustrasi SVG & Tips Eksekusi (Bisa Diketuk untuk Animasi Besar) -->
+          <div onclick="openExerciseGuide('${ex.id}')" role="button" tabindex="0" class="tap-scale cursor-pointer mt-2.5 rounded-xl bg-navy-900/80 hover:bg-navy-900 border border-slate-800 hover:border-sky-500/50 p-2.5 flex items-center gap-3 group">
+            <div class="w-20 h-14 rounded-lg bg-navy-950 border border-slate-800 shrink-0 overflow-hidden flex items-center justify-center">
+              ${miniThumbSvg}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                💡 ${variant.tip}
+              </p>
+              <span class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-sky-400 group-hover:text-sky-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                <span>Lihat Ilustrasi & Cara Gerak</span>
+              </span>
+            </div>
+          </div>
 
           <!-- Grid Parameter Latihan: Set, Repetisi, Beban (kg), & Tombol Timer -->
           <div class="mt-3 pt-3 border-t border-slate-800/90 grid grid-cols-12 gap-2 items-center">
@@ -1537,7 +2998,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-lg font-extrabold text-white">Rekap Mingguan</h2>
-              <p class="text-xs text-slate-400">Ringkasan ceklist & volume set otot</p>
+              <p class="text-xs text-slate-400">Mode aktif: <span class="text-teal-300 font-semibold">${getModeBadgeText()}</span></p>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center font-mono text-sm font-extrabold text-teal-400">
               ${weekly.percent}%
