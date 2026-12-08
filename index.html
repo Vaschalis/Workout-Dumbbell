@@ -1,385 +1,4 @@
-<!DOCTYPE html>
-<html lang="id" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="DumbbellFit" />
-  <title>DumbbellFit — Tracker Latihan 5x Seminggu</title>
-
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            navy: {
-              950: '#080d1a',
-              900: '#0f172a',
-              850: '#152038',
-              800: '#1e293b',
-              700: '#334155',
-            },
-            teal: {
-              400: '#2dd4bf',
-              500: '#14b8a6',
-              600: '#0d9488',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
-    /* Menyembunyikan scrollbar pada tab horizontal agar bersih di HP */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* Animasi halus untuk transisi & ketukan */
-    .tap-scale {
-      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
-    }
-    .tap-scale:active {
-      transform: scale(0.97);
-    }
-
-    /* Safe area bottom untuk iPhone / HP layar penuh */
-    .pb-safe {
-      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-    }
-    .bottom-nav-safe {
-      padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
-    }
-
-    /* Animasi SVG Biomekanik Halus */
-    @keyframes pulseMuscle {
-      0%, 100% { opacity: 0.45; transform: scale(1); }
-      50% { opacity: 0.95; transform: scale(1.06); }
-    }
-    .muscle-glow {
-      animation: pulseMuscle 1.8s ease-in-out infinite;
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-  </style>
-</head>
-<body class="bg-navy-950 text-slate-100 font-sans antialiased selection:bg-teal-500 selection:text-navy-950 overflow-x-hidden">
-
-  <!-- Container Utama Mobile-First (Maksimal lebar nyaman di desktop/tablet, penuh di HP) -->
-  <div id="app" class="w-full max-w-lg mx-auto min-h-screen flex flex-col bg-navy-900 shadow-2xl border-x border-slate-800/80 relative overflow-x-hidden">
-
-    <!-- ==================== HEADER STICKY ==================== -->
-    <header class="sticky top-0 z-30 w-full bg-navy-900/95 backdrop-blur-md border-b border-slate-800 px-3.5 sm:px-4 pt-3.5 pb-3 overflow-hidden">
-      <!-- Baris Atas: Judul Aplikasi & Toggle Mode -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <div class="flex items-center gap-2.5 shrink-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-navy-950 shadow-lg shadow-teal-500/20 shrink-0">
-            <!-- Ikon Dumbbell SVG -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6.5 6.5h11"/>
-              <path d="M6.5 17.5h11"/>
-              <path d="M3 10v4"/>
-              <path d="M21 10v4"/>
-              <rect x="5" y="5" width="3" height="14" rx="1"/>
-              <rect x="16" y="5" width="3" height="14" rx="1"/>
-              <line x1="8" y1="12" x2="16" y2="12"/>
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-base font-extrabold tracking-tight text-white leading-none">DumbbellFit</h1>
-            <p class="text-[10px] text-slate-400 font-medium mt-0.5">Jadwal 5x Seminggu</p>
-          </div>
-        </div>
-
-        <!-- Tombol Ganti Mode: Tanpa Bench vs Dengan Bench vs Mode Gym -->
-        <div id="modeSwitcher" class="flex items-center gap-1 bg-navy-950 p-1 rounded-xl border border-slate-800 shrink-0" role="group" aria-label="Pilih Mode Latihan">
-          <button id="modeBtn-noBench" onclick="setWorkoutMode('noBench')" class="tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all bg-teal-500 text-navy-950 shadow-sm">
-            Tanpa Bench
-          </button>
-          <button id="modeBtn-withBench" onclick="setWorkoutMode('withBench')" class="tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-400 hover:text-slate-200">
-            + Bench
-          </button>
-          <button id="modeBtn-gym" onclick="setWorkoutMode('gym')" class="tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-400 hover:text-slate-200">
-            Mode Gym
-          </button>
-        </div>
-      </div>
-
-      <!-- Baris Progres Mingguan Ringkas -->
-      <div class="w-full bg-navy-850 rounded-xl p-2.5 border border-slate-800/90 mb-2.5">
-        <div class="flex items-center justify-between text-xs mb-1.5">
-          <span class="text-slate-400 font-medium">Progres Minggu Ini</span>
-          <span id="weeklyProgressText" class="font-mono font-bold text-teal-400">0% (0/32)</span>
-        </div>
-        <div class="w-full h-2 bg-navy-950 rounded-full overflow-hidden">
-          <div id="weeklyProgressBar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Navigasi Hari 7 Kolom Penuh (Senin - Minggu) Pas 100% Lebar -->
-      <nav id="dayTabsContainer" class="grid grid-cols-7 gap-1 sm:gap-1.5 w-full" aria-label="Navigasi Hari">
-        <!-- Diisi otomatis via JavaScript -->
-      </nav>
-    </header>
-
-    <!-- ==================== KONTEN UTAMA ==================== -->
-    <main id="mainContent" class="flex-1 px-4 pt-4 pb-safe space-y-4">
-      <!-- Konten tab aktif (Jadwal Harian atau Rekap Mingguan) dirender di sini -->
-    </main>
-
-    <!-- ==================== FLOATING REST TIMER BAR ==================== -->
-    <div id="floatingTimerBar" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[480px] z-30 hidden">
-      <div class="bg-slate-900/95 backdrop-blur-md border border-teal-500/40 rounded-2xl p-3 shadow-2xl shadow-black/60 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>
-            </svg>
-          </div>
-          <div>
-            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Istirahat Antar Set</p>
-            <p id="timerDisplay" class="font-mono text-2xl font-bold text-white leading-tight">01:30</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button onclick="addTimerSeconds(15)" class="tap-scale px-2.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs font-mono font-bold text-teal-400 border border-slate-700">+15s</button>
-          <button id="timerPauseBtn" onclick="togglePauseTimer()" class="tap-scale px-3 py-2 rounded-xl bg-teal-500 text-navy-950 text-xs font-bold shadow">Jeda</button>
-          <button onclick="stopTimer()" class="tap-scale p-2 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30" title="Tutup Timer">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
-    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-navy-950/95 backdrop-blur-md border-t border-slate-800 px-4 pt-2 bottom-nav-safe">
-      <div class="grid grid-cols-3 gap-2">
-        <button id="navWorkoutBtn" onclick="switchMainView('workout')" class="tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-400 bg-teal-500/10 border border-teal-500/20">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
-          <span class="text-[11px] font-bold">Latihan</span>
-        </button>
-
-        <button id="navTimerBtn" onclick="openQuickTimerModal()" class="tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/>
-          </svg>
-          <span class="text-[11px] font-semibold">Timer Rest</span>
-        </button>
-
-        <button id="navSummaryBtn" onclick="switchMainView('summary')" class="tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-          <span class="text-[11px] font-semibold">Rekap & Reset</span>
-        </button>
-      </div>
-    </footer>
-
-    <!-- ==================== MODAL QUICK TIMER ==================== -->
-    <div id="quickTimerModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4" onclick="closeQuickTimerModal(event)">
-      <div class="bg-navy-850 border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-bold text-white">Pilih Durasi Istirahat</h3>
-            <p class="text-xs text-slate-400">Otomatis berbunyi & bergetar saat waktu habis</p>
-          </div>
-          <button onclick="closeQuickTimerModal()" class="p-2 rounded-xl bg-navy-800 text-slate-400 hover:text-white">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <button onclick="startTimer(45); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
-            <span class="block font-mono text-lg font-bold text-white">45s</span>
-            <span class="text-[11px] text-slate-400">Core / Betis</span>
-          </button>
-          <button onclick="startTimer(60); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
-            <span class="block font-mono text-lg font-bold text-teal-400">60s</span>
-            <span class="text-[11px] text-slate-400">Otot Kecil</span>
-          </button>
-          <button onclick="startTimer(90); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
-            <span class="block font-mono text-lg font-bold text-teal-400">90s</span>
-            <span class="text-[11px] text-slate-400">Sedang</span>
-          </button>
-          <button onclick="startTimer(120); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
-            <span class="block font-mono text-lg font-bold text-blue-400">120s</span>
-            <span class="text-[11px] text-slate-400">Otot Besar</span>
-          </button>
-          <button onclick="startTimer(150); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
-            <span class="block font-mono text-lg font-bold text-white">150s</span>
-            <span class="text-[11px] text-slate-400">Set Berat</span>
-          </button>
-          <button onclick="startTimer(180); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
-            <span class="block font-mono text-lg font-bold text-white">180s</span>
-            <span class="text-[11px] text-slate-400">Maksimal</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== MODAL KONFIRMASI RESET ==================== -->
-    <div id="resetConfirmModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeResetModal(event)">
-      <div class="bg-navy-850 border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-          </svg>
-        </div>
-        <div class="text-center space-y-1.5">
-          <h3 class="text-base font-bold text-white">Reset Ceklist Minggu Ini?</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Semua tanda ceklist latihan & rest day akan dikembalikan ke <strong class="text-slate-200">Belum</strong> untuk memulai siklus minggu baru. <span class="text-teal-400 font-medium">Catatan beban (kg) Anda tetap aman tersimpan.</span>
-          </p>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button onclick="closeResetModal()" class="tap-scale py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs font-bold text-slate-300 border border-slate-700">Batal</button>
-          <button onclick="confirmResetWeeklyChecklist()" class="tap-scale py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-xs font-bold text-navy-950 shadow-lg shadow-teal-500/20">Ya, Reset Minggu</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== MODAL ILUSTRASI & PANDUAN GERAKAN ==================== -->
-    <div id="exerciseGuideModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeExerciseGuideModal(event)">
-      <div class="bg-navy-850 border-t sm:border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
-        <!-- Header Modal -->
-        <div class="px-5 pt-4 pb-3 border-b border-slate-800 flex items-start justify-between gap-3 bg-navy-900/90 shrink-0">
-          <div class="min-w-0">
-            <div id="guideModalBadges" class="flex flex-wrap items-center gap-1.5 mb-1.5"></div>
-            <h3 id="guideModalTitle" class="text-base font-extrabold text-white leading-snug">Nama Gerakan</h3>
-            <p id="guideModalProp" class="text-xs text-teal-400 font-medium mt-0.5">Alat / Posisi</p>
-          </div>
-          <button onclick="closeExerciseGuideModal()" class="tap-scale p-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-400 hover:text-white shrink-0 border border-slate-700" aria-label="Tutup Ilustrasi">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
-        </div>
-
-        <!-- Konten Scrollable -->
-        <div id="guideModalBody" class="p-5 overflow-y-auto space-y-4">
-          <!-- Area Kanvas Ilustrasi SVG -->
-          <div class="rounded-2xl bg-gradient-to-b from-navy-950 to-navy-900 border border-slate-800 p-3 relative overflow-hidden">
-            <div class="flex items-center justify-between mb-2">
-              <span id="guidePosePhaseLabel" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-500/30 text-[11px] font-bold text-teal-300">
-                <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
-                <span>Simulasi Gerakan Aktif</span>
-              </span>
-              <span class="inline-flex items-center gap-1.5 text-[11px] text-rose-300 font-semibold">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Otot Target
-              </span>
-            </div>
-
-            <!-- Wadah SVG -->
-            <div id="guideSvgStage" class="w-full h-52 flex items-center justify-center rounded-xl bg-navy-950/70 border border-slate-800/80 overflow-hidden">
-              <!-- SVG dirender dinamis via JS -->
-            </div>
-
-            <!-- Kontrol Animasi & Fase Gerakan -->
-            <div class="mt-3 grid grid-cols-3 gap-2">
-              <button id="guideToggleAnimBtn" onclick="toggleGuideAnimation()" class="tap-scale py-2 px-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow">
-                <span id="guideAnimIcon">⏸</span>
-                <span id="guideAnimText">Jeda</span>
-              </button>
-              <button id="guidePoseStartBtn" onclick="setGuideStaticPhase(0)" class="tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700">
-                1. Posisi Awal
-              </button>
-              <button id="guidePosePeakBtn" onclick="setGuideStaticPhase(1)" class="tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700">
-                2. Puncak Gerak
-              </button>
-            </div>
-          </div>
-
-          <!-- Panduan Langkah demi Langkah -->
-          <div class="space-y-2.5">
-            <div class="rounded-2xl bg-navy-900/90 border border-slate-800 p-3.5">
-              <div class="flex items-center gap-2 mb-1">
-                <span class="w-5 h-5 rounded-lg bg-sky-500/20 text-sky-300 font-mono text-xs font-bold flex items-center justify-center">1</span>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Posisi Awal (Setup)</h4>
-              </div>
-              <p id="guideStepSetup" class="text-xs text-slate-300 leading-relaxed pl-7"></p>
-            </div>
-
-            <div class="rounded-2xl bg-navy-900/90 border border-slate-800 p-3.5">
-              <div class="flex items-center gap-2 mb-1">
-                <span class="w-5 h-5 rounded-lg bg-teal-500/20 text-teal-300 font-mono text-xs font-bold flex items-center justify-center">2</span>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-teal-300">Eksekusi & Napas</h4>
-              </div>
-              <p id="guideStepExec" class="text-xs text-slate-300 leading-relaxed pl-7"></p>
-            </div>
-
-            <div class="rounded-2xl bg-navy-900/90 border border-slate-800 p-3.5">
-              <div class="flex items-center gap-2 mb-1">
-                <span class="w-5 h-5 rounded-lg bg-purple-500/20 text-purple-300 font-mono text-xs font-bold flex items-center justify-center">3</span>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-purple-300">Fokus Kontraksi Otot</h4>
-              </div>
-              <p id="guideStepFocus" class="text-xs text-slate-300 leading-relaxed pl-7"></p>
-            </div>
-
-            <!-- Kesalahan Umum -->
-            <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3.5">
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-sm">⚠️</span>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-rose-300">Hindari Kesalahan Ini</h4>
-              </div>
-              <p id="guideStepAvoid" class="text-xs text-rose-100/90 leading-relaxed pl-6"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== TOAST NOTIFICATION ==================== -->
-    <div id="toastNotification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-      <div class="bg-slate-900 border border-teal-500/40 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold">
-        <span class="w-2 h-2 rounded-full bg-teal-400"></span>
-        <span id="toastMessage">Tersimpan</span>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- ==================== JAVASCRIPT LOGIKA APLIKASI ==================== -->
-  <script>
-    // =========================================================================
-    // 1. DATA JADWAL LENGKAP (TANPA BENCH, DUMBBELL + BENCH & MODE GYM)
-    // =========================================================================
-    const SCHEDULE_DATA = [
-      {
-        dayId: 'senin',
-        shortDay: 'Sen',
-        fullDay: 'Senin',
-        title: 'Upper Body A',
-        subtitle: 'Dada, Punggung, Bahu & Lengan',
-        duration: '50–65 mnt',
-        isRest: false,
-        exercises: [
-          {
-            id: 'sen-1',
-            category: 'Otot Besar',
-            muscle: 'Dada (Chest)',
-            animType: 'benchPress',
+<!-- ... existing code ... -->
             sets: 4,
             reps: '8–12',
             restSec: 120,
@@ -403,13 +22,15 @@
               avoid: 'Jangan mengangkat bokong dari bench atau membenturkan kedua dumbbell secara keras di titik teratas.'
             },
             gym: {
-              name: 'Barbell / Dumbbell Bench Press',
-              prop: 'Flat Bench + Barbell/DB',
-              tip: 'Turunkan bar/dumbbell terkontrol ke dada bawah, kaki menapak kuat di lantai, dorong naik.',
-              setup: 'Berbaring di flat bench dengan mata tepat di bawah bar, genggam bar sedikit lebih lebar dari bahu, dan kunci belikat.',
-              exec: 'Tarik napas, turunkan bar terkontrol menyentuh garis dada tengah/bawah, lalu dorong naik secara eksplosif sambil membuang napas.',
-              focus: 'Gunakan otot dada sebagai penggerak utama dengan menjaga pergelangan tangan tetap lurus di atas siku.',
-              avoid: 'Jangan memantulkan beban di dada atau menurunkan beban ke arah leher/bahu atas.'
+              name: 'Flat Barbell Bench Press',
+              prop: 'Olympic Flat Bench + Barbell',
+              reps: '6–8',
+              animType: 'gymBarbellBench',
+              tip: 'Turunkan barbell terkontrol ke garis dada tengah/bawah, kaki menapak kuat di lantai, dorong naik eksplosif.',
+              setup: 'Berbaring di flat bench dengan mata tepat di bawah bar, genggam bar sedikit lebih lebar dari bahu, kunci belikat ke bantalan, dan tanam kaki di lantai.',
+              exec: 'Tarik napas dalam, turunkan barbell perlahan menyentuh dada bagian tengah-bawah, tahan 0.5 detik tanpa memantul, lalu dorong lurus ke atas sambil buang napas.',
+              focus: 'Gunakan kekuatan otot dada penuh (pectoralis major) dengan menjaga pergelangan tangan tetap lurus di atas siku.',
+              avoid: 'Jangan memantulkan bar di tulang dada atau melebarkan siku 90° sejajar bahu.'
             }
           },
           {
@@ -440,13 +61,15 @@
               avoid: 'Jangan menarik dumbbell lurus ke dada atas karena hanya akan membebani biceps dan bahu.'
             },
             gym: {
-              name: 'Lat Pulldown / Pull-Up',
-              prop: 'Cable Pulldown / Pull-Up Bar',
-              tip: 'Tarik bar ke arah dada atas sambil mengaktifkan otot lats, tahan 1 detik lalu kontrol naik.',
-              setup: 'Duduk tegak dengan paha terkunci di bantalan mesin, genggam bar lebih lebar dari bahu, dan busungkan sedikit dada.',
-              exec: 'Tarik bar turun menuju dada atas sambil menurunkan bahu dan mengarahkan siku ke lantai, lalu kembalikan ke atas secara terkontrol.',
-              focus: 'Fokus menarik menggunakan siku ke arah pinggul agar otot lats bekerja maksimal.',
-              avoid: 'Jangan mengayunkan badan terlalu jauh ke belakang seperti gerakan mendayung.'
+              name: 'Wide-Grip Lat Pulldown Machine',
+              prop: 'Lat Pulldown Cable Machine',
+              reps: '8–10',
+              animType: 'gymLatPulldown',
+              tip: 'Tarik bar lebar ke arah dada atas sambil menurunkan bahu dan mengarahkan siku ke lantai, tahan 1 detik.',
+              setup: 'Duduk tegak dengan paha terkunci rapat di bawah bantalan penahan, genggam bar lebih lebar dari bahu, dan busungkan dada sedikit ke atas.',
+              exec: 'Tarik bar turun menuju dada bagian atas dengan mengarahkan siku lurus ke lantai, tahan 1 detik di bawah, lalu kontrol naik hingga lengan lurus.',
+              focus: 'Fokus menarik menggunakan otot sayap punggung (latissimus dorsi), bukan menarik dengan lengan bawah.',
+              avoid: 'Jangan mengayunkan punggung terlalu jauh ke belakang seperti gerakan mendayung.'
             }
           },
           {
@@ -477,13 +100,15 @@
               avoid: 'Jangan mengatur sandaran terlalu tegak (>60°) karena beban akan berpindah ke bahu depan.'
             },
             gym: {
-              name: 'Incline Dumbbell / Machine Chest Press',
-              prop: 'Incline Bench / Chest Machine',
-              tip: 'Fokus mendorong dengan dada atas pada sudut 30° agar bahu depan tidak mengambil alih.',
-              setup: 'Atur kursi mesin atau incline bench agar pegangan sejajar dengan dada bagian atas.',
-              exec: 'Dorong pegangan ke depan/atas hingga lengan hampir lurus tanpa mengunci siku keras, lalu kembali perlahan.',
-              focus: 'Jaga dada tetap membusung dan bahu menempel di sandaran sepanjang gerakan.',
-              avoid: 'Jangan mengangkat bahu maju ke depan di akhir dorongan.'
+              name: 'Incline Chest Press Machine / Smith Machine',
+              prop: 'Plate-Loaded Incline / Smith Machine',
+              reps: '8–10',
+              animType: 'gymChestPressMachine',
+              tip: 'Atur tinggi kursi agar handle sejajar dada atas, dorong stabil tanpa mengangkat bahu dari sandaran.',
+              setup: 'Atur kursi Incline Chest Press Machine (atau bench 30° di Smith Machine) agar pegangan berada tepat di garis dada atas, rapatkan belikat.',
+              exec: 'Dorong lengan mesin ke depan-atas hingga siku hampir lurus, tahan kontraksi sejenak, lalu kembalikan perlahan dalam 2–3 detik.',
+              focus: 'Isolasi aman dan stabil pada serat dada atas (clavicular head) dengan lintasan mesin yang terkendali.',
+              avoid: 'Jangan memajukan bahu lepas dari bantalan sandaran di akhir dorongan.'
             }
           },
           {
@@ -514,13 +139,15 @@
               avoid: 'Jangan mengangkat dada lepas dari sandaran bench saat menarik beban.'
             },
             gym: {
-              name: 'Seated Cable Row / Chest-Supported Row',
-              prop: 'Cable Row / Row Machine',
-              tip: 'Satukan tulang belikat di akhir tarikan dan jaga punggung bawah tetap netral.',
-              setup: 'Duduk tegak dengan lutut sedikit menekuk pada pijakan kaki dan pegang handle dengan lengan lurus ke depan.',
-              exec: 'Tarik handle ke arah perut bagian bawah sambil membusungkan dada dan menarik bahu ke belakang.',
-              focus: 'Kontraksi penuh di tengah punggung pada setiap akhir tarikan.',
-              avoid: 'Jangan membungkuk ke depan terlalu jauh atau mengayun ke belakang.'
+              name: 'Seated Cable Row / Chest-Supported T-Bar Row',
+              prop: 'Seated Cable Row / T-Bar Machine',
+              reps: '8–10',
+              animType: 'gymSeatedCableRow',
+              tip: 'Satukan tulang belikat di akhir tarikan ke arah perut bawah dan jaga punggung bawah tetap tegak.',
+              setup: 'Duduk tegak di mesin Seated Cable Row dengan lutut sedikit menekuk di pijakan kaki, dada membusung, dan lengan lurus memegang V-handle.',
+              exec: 'Tarik handle menuju perut bagian bawah sambil menarik siku lurus ke belakang dan meremas tulang belikat 1 detik, lalu kembalikan perlahan.',
+              focus: 'Ketebalan otot punggung tengah (rhomboids & middle trapezius) dengan tegangan kabel konstan.',
+              avoid: 'Jangan membungkukkan punggung ke depan terlalu jauh atau mengayun ke belakang saat menarik.'
             }
           },
           {
@@ -551,13 +178,15 @@
               avoid: 'Jangan mengangkat dumbbell melebihi tinggi bahu atau memutar pergelangan terlalu ekstrem.'
             },
             gym: {
-              name: 'Dumbbell / Cable Lateral Raise',
-              prop: 'Dumbbell / Low Cable',
-              tip: 'Gunakan kabel rendah atau dumbbell dengan kontrol penuh hingga sejajar bahu.',
-              setup: 'Berdiri di samping mesin kabel bawah, pegang handle dengan tangan sisi luar, badan tegak stabil.',
-              exec: 'Tarik kabel ke samping hingga lengan sejajar lantai, lalu kontrol saat kembali ke posisi awal.',
-              focus: 'Ketegangan konstan dari kabel sejak awal hingga puncak gerakan pada otot bahu samping.',
-              avoid: 'Jangan memiringkan tubuh menjauh dari mesin untuk mencuri tenaga.'
+              name: 'Lateral Raise Machine / Cable Lateral Raise',
+              prop: 'Lateral Raise Machine / Low Cable',
+              reps: '12–15',
+              animType: 'gymCableLateral',
+              tip: 'Dorong bantalan siku ke samping atau tarik kabel rendah hingga lengan sejajar bahu tanpa mengangkat pundak.',
+              setup: 'Duduk tegak di Lateral Raise Machine dengan sisi luar siku menempel pada bantalan (atau berdiri di samping katrol kabel bawah).',
+              exec: 'Angkat siku ke samping hingga sejajar tinggi bahu, tahan 1 detik di puncak, lalu turunkan kembali secara terkontrol.',
+              focus: 'Tegangan konstan pada kepala tengah bahu (lateral deltoid) dari awal hingga akhir gerakan.',
+              avoid: 'Jangan mengangkat bahu ke arah telinga atau memiringkan badan.'
             }
           },
           {
@@ -588,13 +217,15 @@
               avoid: 'Jangan menjatuhkan beban dengan cepat saat menurunkan dumbbell.'
             },
             gym: {
-              name: 'Superset: EZ/DB Curl + Cable Tricep Pushdown',
-              prop: 'Cable Station / Dumbbell',
-              tip: 'Rangkai bicep curl dan tricep pushdown berurutan tanpa jeda, lalu istirahat 60 detik.',
-              setup: 'Siapkan dumbbell/EZ bar di dekat mesin cable pushdown agar transisi antar gerakan kurang dari 5 detik.',
-              exec: 'Lakukan curl terkontrol penuh, langsung pindah ke cable pushdown dengan siku terkunci di sisi rusuk.',
-              focus: 'Keseimbangan pompa otot lengan depan (biceps) dan lengan belakang (triceps).',
-              avoid: 'Jangan menggunakan beban terlalu berat yang membuat punggung ikut melengkung.'
+              name: 'Superset: Cable Bicep Curl + Rope Tricep Pushdown',
+              prop: 'Dual Cable Station',
+              reps: '10–12',
+              animType: 'gymCablePushdown',
+              tip: 'Lakukan Cable Bicep Curl di katrol bawah lalu langsung Rope Pushdown di katrol atas tanpa jeda.',
+              setup: 'Siapkan straight bar di katrol bawah untuk curl dan rope attachment di katrol atas untuk pushdown dalam satu menara kabel.',
+              exec: 'Selesaikan 10–12 rep Cable Curl dengan siku diam di sisi badan, lalu segera lanjut 10–12 rep Rope Pushdown membuka tali di bawah.',
+              focus: 'Ketegangan kabel yang terus-menerus memompa biceps dan triceps secara bergantian.',
+              avoid: 'Jangan mengayunkan punggung ke belakang atau membiarkan siku maju saat mendorong tali.'
             }
           }
         ]
@@ -636,13 +267,15 @@
               avoid: 'Jangan duduk bersantai atau memantul dari permukaan bench.'
             },
             gym: {
-              name: 'Barbell Back Squat / Hack Squat',
-              prop: 'Squat Rack / Hack Squat Machine',
-              tip: 'Jaga telapak kaki rata di lantai/platform, turun terkontrol dan dorong kuat dari tengah kaki.',
-              setup: 'Letakkan bar di otot punggung atas (bukan di tulang leher), kencangkan perut, dan ambil langkah mundur stabil.',
-              exec: 'Turun terkontrol hingga lipatan pinggul sejajar lutut, lalu dorong lantai menjauh hingga kembali berdiri tegak.',
-              focus: 'Tekanan merata di seluruh telapak kaki untuk mengaktifkan paha depan dan bokong.',
-              avoid: 'Jangan membungkukkan punggung ke depan secara berlebihan saat bangkit dari bawah.'
+              name: 'Barbell Back Squat / Hack Squat Machine',
+              prop: 'Squat Rack / Linear Hack Squat',
+              reps: '6–8',
+              animType: 'gymHackSquat',
+              tip: 'Sandarkan punggung rapat di bantalan Hack Squat (atau bar di punggung atas), turun dalam dan dorong kuat.',
+              setup: 'Masuk di bawah bantalan bahu Hack Squat Machine, tempelkan punggung bawah dan bokong penuh di bantalan, kaki selebar bahu di platform.',
+              exec: 'Lepas tuas pengaman, turunkan pinggul hingga paha sejajar atau lebih dalam dari platform, lalu dorong kuat melalui tengah kaki.',
+              focus: 'Beban besar terarah langsung ke otot paha depan (quadriceps) dan bokong dengan dukungan punggung penuh.',
+              avoid: 'Jangan mengunci sendi lutut secara keras di titik teratas atau mengangkat tumit dari platform.'
             }
           },
           {
@@ -673,13 +306,15 @@
               avoid: 'Jangan membiarkan tubuh oleng ke kiri-kanan saat melangkah.'
             },
             gym: {
-              name: 'Leg Press Machine',
-              prop: 'Leg Press Machine',
-              tip: 'Turunkan papan beban hingga lutut menekuk dalam tanpa mengangkat bokong dari bantalan.',
-              setup: 'Duduk rapat dengan punggung bawah dan bokong menempel penuh di bantalan, kaki selebar bahu di tengah platform.',
-              exec: 'Buka kunci pengaman, turunkan beban perlahan hingga lutut menekuk ~90°, lalu dorong naik tanpa mengunci lutut keras.',
-              focus: 'Dorong melalui tumit dan tengah telapak kaki untuk menargetkan paha depan.',
-              avoid: 'Jangan meluruskan lutut sampai terkunci (hyperextend) di titik teratas.'
+              name: '45-Degree Leg Press Machine',
+              prop: '45° Plate-Loaded Leg Press',
+              reps: '10–12',
+              animType: 'gymLegPress',
+              tip: 'Turunkan papan beban hingga lutut menekuk dalam tanpa mengangkat bokong dari bantalan kursi.',
+              setup: 'Duduk rapat dengan punggung bawah dan bokong menempel penuh di bantalan, letakkan kaki selebar bahu di tengah-bawah platform.',
+              exec: 'Buka kunci pengaman samping, turunkan platform perlahan hingga lutut membentuk ~90°, lalu dorong naik hingga 95% lurus.',
+              focus: 'Dorong melalui tumit dan tengah telapak kaki untuk hipertrofi maksimal paha depan.',
+              avoid: 'Jangan meluruskan lutut sampai terkunci (hyperextend) atau mengangkat pinggul lepas dari kursi.'
             }
           },
           {
@@ -710,13 +345,15 @@
               avoid: 'Jangan mengayunkan beban menggunakan pinggang bawah.'
             },
             gym: {
-              name: 'Seated / Lying Leg Curl Machine',
-              prop: 'Leg Curl Machine',
-              tip: 'Atur bantalan tepat di atas tumit, tekuk penuh dan tahan sebentar di puncak kontraksi.',
-              setup: 'Sesuaikan poros mesin sejajar dengan sendi lutut dan bantalan kaki tepat di atas pergelangan kaki.',
-              exec: 'Tekuk kaki penuh ke arah bawah/belakang, remas hamstring 1 detik, lalu kembalikan perlahan.',
-              focus: 'Kontrol fase menurunkan beban (eksentrik) selama 2–3 detik.',
-              avoid: 'Jangan mengangkat bokong dari kursi saat menarik beban berat.'
+              name: 'Seated Leg Curl Machine',
+              prop: 'Seated Leg Curl Machine',
+              reps: '10–12',
+              animType: 'gymSeatedLegCurl',
+              tip: 'Kunci bantalan paha rapat di atas lutut, tekuk kaki penuh ke bawah dan tahan 1 detik.',
+              setup: 'Duduk tegak, sejajarkan poros putar mesin dengan lutut, atur bantalan bawah tepat di atas tumit, dan kunci bantalan paha atas.',
+              exec: 'Tekuk kaki ke bawah-belakang sejauh mungkin, remas paha belakang 1 detik, lalu kembalikan perlahan dalam 3 detik.',
+              focus: 'Posisi duduk membuat otot hamstring terentang di pinggul sehingga kontraksi lebih kuat.',
+              avoid: 'Jangan mengangkat pinggul atau membungkukkan punggung saat menarik beban.'
             }
           },
           {
@@ -749,11 +386,13 @@
             gym: {
               name: 'Leg Extension Machine',
               prop: 'Leg Extension Machine',
+              reps: '12–15',
+              animType: 'gymLegExtension',
               tip: 'Luruskan kaki hingga mengunci halus di atas, remas paha depan 1 detik lalu turunkan pelan.',
-              setup: 'Duduk tegak memegang handle samping kursi, atur bantalan tepat di atas punggung pergelangan kaki.',
+              setup: 'Duduk tegak memegang handle samping kursi, atur bantalan rol tepat di atas punggung pergelangan kaki.',
               exec: 'Angkat beban hingga kaki lurus sepenuhnya, tahan 1 detik sambil meremas paha depan, lalu turunkan terkontrol.',
-              focus: 'Kontraksi puncak pada keempat kepala otot paha depan (quadriceps).',
-              avoid: 'Jangan menendang beban dengan hentakan cepat dari bawah.'
+              focus: 'Isolasi murni keempat kepala otot paha depan (quadriceps) termasuk rectus femoris.',
+              avoid: 'Jangan menendang beban dengan hentakan cepat atau mengangkat bokong dari kursi.'
             }
           },
           {
@@ -785,11 +424,13 @@
             },
             gym: {
               name: 'Standing Calf Raise Machine',
-              prop: 'Calf Raise Machine',
+              prop: 'Standing Calf Raise Machine',
+              reps: '12–15',
+              animType: 'calfRaise',
               tip: 'Penuhi rentang gerak dari regangan bawah penuh hingga jinjit maksimal di atas.',
-              setup: 'Masuk di bawah bantalan bahu mesin dengan ujung telapak kaki menapak di pijakan bawah.',
-              exec: 'Jinjit setinggi mungkin, tahan 1 detik di atas, lalu turunkan tumit perlahan hingga terasa regangan.',
-              focus: 'Jeda singkat di titik bawah dan atas untuk menghilangkan pantulan.',
+              setup: 'Masuk di bawah bantalan bahu mesin dengan ujung telapak kaki menapak di pijakan bawah dan lutut lurus.',
+              exec: 'Jinjit setinggi mungkin, tahan 1 detik di atas, lalu turunkan tumit perlahan hingga terasa regangan dalam.',
+              focus: 'Jeda singkat di titik bawah dan atas untuk menghilangkan pantulan tendon.',
               avoid: 'Jangan memantulkan lutut untuk membantu mengangkat beban.'
             }
           },
@@ -821,13 +462,15 @@
               avoid: 'Jangan menjatuhkan punggung terlalu keras ke belakang.'
             },
             gym: {
-              name: 'Hanging Leg Raise / Cable Crunch',
-              prop: 'Pull-Up Bar / Cable Station',
-              tip: 'Fokus menggerakkan panggul ke atas atau menggulung perut dengan kabel tanpa menarik leher.',
-              setup: 'Berlutut di depan mesin kabel atas, pegang tali di samping kepala, dan kunci posisi pinggul.',
-              exec: 'Gulung tulang rusuk ke bawah menuju pusar menggunakan otot perut sambil membuang napas.',
-              focus: 'Gerakan berasal dari kelengkungan tulang belakang bagian atas, bukan membungkuk di pinggul.',
-              avoid: 'Jangan duduk mundur ke tumit saat menarik tali ke bawah.'
+              name: 'Cable Crunch Machine / Ab Coaster',
+              prop: 'High Cable Station / Ab Coaster',
+              reps: '12–15',
+              animType: 'gymCableCrunch',
+              tip: 'Berlutut di depan katrol atas dan gulung tulang rusuk ke arah pusar menggunakan otot perut.',
+              setup: 'Berlutut di matras depan katrol kabel atas, pegang rope di samping pelipis, dan kunci posisi pinggul tetap diam.',
+              exec: 'Buang napas sambil menggulung tulang belakang atas ke bawah menuju pusar hingga siku mendekati paha, tahan 1 detik.',
+              focus: 'Beban kabel progresif untuk menebalkan otot perut (rectus abdominis) tanpa tekanan leher.',
+              avoid: 'Jangan duduk mundur ke tumit atau menarik tali menggunakan kekuatan lengan.'
             }
           }
         ]
@@ -869,13 +512,15 @@
               avoid: 'Jangan melebarkan siku 90° ke samping.'
             },
             gym: {
-              name: 'Incline Barbell / Smith Machine Press',
-              prop: 'Incline Bench / Smith Machine',
-              tip: 'Dorong bar secara stabil ke arah dada atas dengan posisi belikat terkunci ke sandaran.',
-              setup: 'Atur posisi bench di bawah Smith Machine atau rack sehingga bar turun tepat ke dada atas.',
-              exec: 'Turunkan bar perlahan menyentuh dada atas, lalu dorong lurus ke atas sambil membuang napas.',
-              focus: 'Stabilitas lintasan bar memungkinkan fokus penuh memeras otot dada atas.',
-              avoid: 'Jangan memantulkan bar di tulang selangka.'
+              name: 'Incline Smith Machine / Plate-Loaded Incline Press',
+              prop: 'Smith Machine (30° Bench) / Hammer Incline',
+              reps: '8–10',
+              animType: 'gymChestPressMachine',
+              tip: 'Dorong beban pada jalur tetap ke arah dada atas dengan posisi belikat terkunci rapat ke sandaran.',
+              setup: 'Atur bench 30° di bawah Smith Machine sehingga bar turun tepat ke dada atas (1–2 jari di bawah tulang selangka).',
+              exec: 'Putar kait pengaman, turunkan bar perlahan ke dada atas, lalu dorong lurus ke atas sambil membuang napas.',
+              focus: 'Lintasan rel tetap memungkinkan Anda mendorong dada atas hingga titik gagal otot dengan aman.',
+              avoid: 'Jangan memantulkan bar di dada atau mengangkat bokong dari dudukan.'
             }
           },
           {
@@ -906,13 +551,15 @@
               avoid: 'Jangan menurunkan dumbbell terlalu rendah melewati garis bahu.'
             },
             gym: {
-              name: 'Cable Fly / Pec Deck Machine',
-              prop: 'Cable Crossover / Pec Deck',
-              tip: 'Pertahankan tegangan konstan di otot dada dan satukan tangan di depan dada dengan kontrol.',
-              setup: 'Atur tinggi katrol sejajar dada, langkahkan satu kaki ke depan untuk keseimbangan, dan busungkan dada.',
-              exec: 'Tarik kedua pegangan menyatu di depan dada dengan siku sedikit menekuk, tahan 1 detik, lalu buka perlahan.',
-              focus: 'Kontraksi puncak di garis tengah dada yang tidak hilang di titik teratas.',
-              avoid: 'Jangan membungkukkan bahu ke depan saat tangan menyatu.'
+              name: 'Pec Deck Fly Machine / Cable Crossover',
+              prop: 'Pec Deck Machine / Dual Cable',
+              reps: '12–15',
+              animType: 'gymPecDeck',
+              tip: 'Atur tinggi kursi agar handle sejajar dada tengah, satukan lengan di depan dan remas dada 1 detik.',
+              setup: 'Duduk tegak di Pec Deck Machine dengan punggung menempel penuh, pegang handle sejajar dada dengan siku sedikit menekuk.',
+              exec: 'Tarik kedua lengan mesin menyatu di depan dada hingga hampir bersentuhan, tahan 1 detik, lalu buka kembali perlahan.',
+              focus: 'Kontraksi puncak maksimal di garis tengah dada (inner chest) dengan tahanan mesin konstan.',
+              avoid: 'Jangan membungkukkan bahu maju ke depan saat lengan menyatu.'
             }
           },
           {
@@ -943,13 +590,15 @@
               avoid: 'Jangan melebarkan siku 90° lurus ke samping yang dapat menjepit sendi bahu.'
             },
             gym: {
-              name: 'Seated Dumbbell / Barbell Overhead Press',
-              prop: 'Shoulder Press / Bench Tegak',
-              tip: 'Dorong beban lurus ke atas sambil menyelipkan kepala sedikit ke depan saat bar lewat.',
-              setup: 'Duduk tegak di bench bahu dengan telapak kaki menekan lantai dan genggaman sedikit lebih lebar dari bahu.',
-              exec: 'Dorong beban lurus vertikal hingga lengan terkunci halus di atas kepala, lalu turunkan ke dagu/dada atas.',
-              focus: 'Kekuatan dorongan vertikal bahu secara menyeluruh.',
-              avoid: 'Jangan memantulkan beban dari bahu bawah.'
+              name: 'Shoulder Press Machine',
+              prop: 'Overhead Shoulder Press Machine',
+              reps: '8–10',
+              animType: 'gymShoulderPressMachine',
+              tip: 'Atur kursi agar pegangan sejajar dagu/telinga, dorong lurus ke atas tanpa mengunci siku keras.',
+              setup: 'Duduk tegak bersandar penuh di Shoulder Press Machine, sesuaikan tinggi kursi sehingga handle berada sejajar bahu/telinga.',
+              exec: 'Dorong pegangan vertikal ke atas kepala sambil membuang napas, lalu turunkan terkontrol hingga sejajar telinga.',
+              focus: 'Isolasi kekuatan bahu depan & samping tanpa perlu menyeimbangkan beban bebas.',
+              avoid: 'Jangan mengangkat pinggang dari sandaran atau menghentakkan beban dari bawah.'
             }
           },
           {
@@ -981,12 +630,14 @@
             },
             gym: {
               name: 'Cable Lateral Raise',
-              prop: 'Cable Machine (Setelan Bawah)',
-              tip: 'Gunakan pegangan pergelangan tangan atau kabel setinggi pinggul untuk tarikan mulus di bahu samping.',
-              setup: 'Atur katrol di posisi paling bawah dan berdiri menyamping dengan tubuh tegak.',
-              exec: 'Angkat lengan ke samping hingga sejajar lantai dengan siku sedikit ditekuk, lalu kembali terkontrol.',
-              focus: 'Tegangan konstan pada bahu samping di seluruh sudut gerak.',
-              avoid: 'Jangan memutar torso saat menarik kabel.'
+              prop: 'Low Cable Machine / Wrist Cuff',
+              reps: '12–15',
+              animType: 'gymCableLateral',
+              tip: 'Atur katrol kabel sejajar pergelangan tangan, angkat ke samping dengan siku sedikit menekuk.',
+              setup: 'Berdiri menyamping di dekat mesin kabel dengan katrol disetel paling bawah, pegang D-handle dengan tangan sisi luar.',
+              exec: 'Tarik kabel melengkung ke samping hingga lengan sejajar bahu, tahan 1 detik, lalu kembalikan dalam 2–3 detik.',
+              focus: 'Profil resistensi kabel memberikan tegangan tinggi bahkan sejak awal gerakan di bawah.',
+              avoid: 'Jangan memutar torso atau menarik menggunakan bahu atas (traps).'
             }
           },
           {
@@ -1017,13 +668,15 @@
               avoid: 'Jangan menyentakkan leher ke depan saat menurunkan beban.'
             },
             gym: {
-              name: 'Overhead Cable / Dumbbell Tricep Extension',
-              prop: 'Cable Station / Dumbbell',
-              tip: 'Rasakan regangan di kepala panjang triceps di bawah, lalu luruskan lengan tanpa mengayun.',
-              setup: 'Gunakan tali pada katrol bawah atau tengah, membelakangi mesin dengan satu kaki melangkah ke depan.',
-              exec: 'Tekuk siku di belakang kepala lalu luruskan lengan ke depan-atas hingga triceps berkontraksi penuh.',
-              focus: 'Tegangan konstan dari kabel pada posisi regangan penuh triceps.',
-              avoid: 'Jangan menggerakkan bahu maju-mundur.'
+              name: 'Overhead Cable Rope Tricep Extension',
+              prop: 'Cable Station + Rope Attachment',
+              reps: '10–12',
+              animType: 'gymOverheadCableTricep',
+              tip: 'Membelakangi mesin kabel, regangkan triceps di belakang kepala lalu luruskan lengan ke depan-atas.',
+              setup: 'Pasang rope pada katrol tengah/bawah, berdiri membelakangi mesin dengan satu kaki melangkah ke depan dan siku tinggi.',
+              exec: 'Tekuk siku membiarkan tali tertarik ke belakang kepala, lalu luruskan siku ke depan-atas dan buka ujung tali.',
+              focus: 'Regangan maksimal dan tegangan kabel penuh pada kepala panjang (long head) triceps.',
+              avoid: 'Jangan menggerakkan bahu maju-mundur saat meluruskan lengan.'
             }
           },
           {
@@ -1054,37 +707,20 @@
               avoid: 'Jangan menggunakan beban terlalu berat yang memaksa bahu ikut bergerak.'
             },
             gym: {
-              name: 'Rope / Straight-Bar Tricep Pushdown',
-              prop: 'Cable Machine (Setelan Atas)',
-              tip: 'Kunci siku di sisi badan dan buka ujung tali ke luar di bagian bawah untuk kontraksi penuh.',
-              setup: 'Berdiri menghadap katrol atas, sedikit condong ke depan, dan kunci kedua siku rapat di sisi rusuk.',
-              exec: 'Dorong tali ke bawah hingga lengan lurus dan buka ujung tali ke samping luar di titik terbawah.',
-              focus: 'Kontraksi tajam pada kepala samping (lateral head) triceps.',
-              avoid: 'Jangan mengangkat siku ke atas saat beban kembali naik.'
+              name: 'Tricep Dip Machine / Cable Pushdown',
+              prop: 'Seated Dip Machine / High Cable',
+              reps: '12–15',
+              animType: 'gymCablePushdown',
+              tip: 'Kunci siku rapat di sisi badan dan tekan pegangan/tali ke bawah hingga triceps berkontraksi penuh.',
+              setup: 'Duduk tegak di Tricep Dip Machine dengan sabuk paha terkunci (atau berdiri di depan high cable pushdown).',
+              exec: 'Dorong pegangan lurus ke bawah hingga lengan lurus sempurna, tahan 1 detik, lalu kembalikan perlahan hingga siku 90°.',
+              focus: 'Kontraksi penuh kepala samping (lateral head) dan medial triceps.',
+              avoid: 'Jangan mengangkat bahu mendekati telinga saat menekan beban ke bawah.'
             }
           }
         ]
       },
-      {
-        dayId: 'kamis',
-        shortDay: 'Kam',
-        fullDay: 'Kamis',
-        title: 'REST DAY',
-        subtitle: 'Pemulihan Aktif & Mobilitas',
-        duration: '20–30 mnt',
-        isRest: true,
-        restItem: {
-          id: 'kam-rest',
-          title: 'Pemulihan Aktif Hari Kamis',
-          checklistLabel: 'Tandai Rest Day Selesai',
-          tips: [
-            'Jalan santai 20–30 menit untuk melancarkan aliran darah ke otot.',
-            'Lakukan mobility & peregangan ringan (bahu, dada, pinggul, dan punggung).',
-            'Tidur berkualitas 7–8 jam untuk pemulihan sistem saraf pusat.'
-          ]
-        },
-        exercises: []
-      },
+      // ... existing code ...
       {
         dayId: 'jumat',
         shortDay: 'Jum',
@@ -1122,13 +758,15 @@
               avoid: 'Jangan menarik beban dengan pergelangan tangan tertekuk.'
             },
             gym: {
-              name: 'Barbell Row / T-Bar Row',
-              prop: 'Barbell / T-Bar Station',
-              tip: 'Jaga sudut torso stabil, tarik bar ke arah perut bawah/pusar dengan kontrol kuat.',
-              setup: 'Genggam bar selebar bahu, tekuk lutut sedikit, dan posisikan punggung lurus condong ~45°.',
-              exec: 'Tarik bar menyentuh perut bawah sambil merapatkan belikat, lalu turunkan terkontrol.',
-              focus: 'Ketebalan punggung tengah dan kekuatan otot lats secara keseluruhan.',
-              avoid: 'Jangan berdiri tegak saat menarik beban.'
+              name: 'Plate-Loaded Iso-Lateral Row / T-Bar Row Machine',
+              prop: 'Hammer Iso-Lateral Row / T-Bar Machine',
+              reps: '8–10',
+              animType: 'gymIsoRowMachine',
+              tip: 'Tempelkan dada penuh di bantalan penyangga, tarik pegangan ke arah pinggang dan remas punggung.',
+              setup: 'Atur tinggi kursi agar dada atas menempel nyaman di bantalan penyangga, genggam pegangan netral/bawah dengan lengan lurus.',
+              exec: 'Tarik kedua pegangan ke belakang menyusuri sisi rusuk, tahan kontraksi belikat 1 detik, lalu kembalikan terkontrol.',
+              focus: 'Ketebalan punggung tengah dan lats dengan dukungan penuh pada tulang belakang.',
+              avoid: 'Jangan mengangkat dada lepas dari bantalan sandaran untuk mencuri tarikan.'
             }
           },
           {
@@ -1159,13 +797,15 @@
               avoid: 'Jangan menekuk siku terlalu banyak sehingga berubah menjadi tricep extension.'
             },
             gym: {
-              name: 'Single-Arm Lat Pulldown / Neutral Pulldown',
-              prop: 'Cable Pulldown Machine',
-              tip: 'Tarik pegangan satu tangan ke arah pinggul untuk memaksimalkan kontraksi sisi punggung.',
-              setup: 'Duduk tegak di mesin pulldown dengan pegangan D-handle atau parallel bar.',
-              exec: 'Tarik siku turun menyusuri sisi rusuk hingga tangan sejajar bahu/dada atas, lalu kontrol naik.',
-              focus: 'Kontraksi penuh sisi otot lats dari atas hingga bawah.',
-              avoid: 'Jangan memutar bahu ke depan di titik terbawah.'
+              name: 'Close-Grip V-Bar Lat Pulldown / Assisted Pull-Up',
+              prop: 'Lat Pulldown (V-Bar) / Assisted Pull-Up Machine',
+              reps: '10–12',
+              animType: 'gymLatPulldown',
+              tip: 'Gunakan genggaman rapat netral (V-bar), tarik siku lurus ke bawah menuju pinggul untuk lats bawah.',
+              setup: 'Pasang V-Bar (pegangan segitiga rapat) pada mesin Lat Pulldown, kunci paha di bantalan, dan busungkan dada sedikit.',
+              exec: 'Tarik V-Bar turun menyentuh dada atas dengan siku rapat di depan badan, tahan 1 detik, lalu rentangkan penuh ke atas.',
+              focus: 'Peregangan dan kontraksi maksimal serat otot lats bagian bawah.',
+              avoid: 'Jangan membungkukkan bahu ke depan di titik terbawah.'
             }
           },
           {
@@ -1196,13 +836,15 @@
               avoid: 'Jangan mengayunkan badan untuk mengangkat beban.'
             },
             gym: {
-              name: 'Reverse Pec Deck / Cable Face Pull',
-              prop: 'Pec Deck / Cable Station',
-              tip: 'Arahkan tarikan ke arah dahi/mata sambil membuka siku keluar untuk melatih rear delt.',
-              setup: 'Atur kursi Pec Deck agar pegangan sejajar bahu atau gunakan tali kabel setinggi wajah.',
-              exec: 'Buka lengan ke belakang atau tarik tali ke arah dahi dengan siku tinggi, tahan 1 detik.',
-              focus: 'Otot bahu belakang dan rotator cuff untuk postur bahu yang sehat.',
-              avoid: 'Jangan menurunkan siku ke bawah saat menarik.'
+              name: 'Reverse Pec Deck Machine / Cable Face Pull',
+              prop: 'Reverse Pec Deck / High Cable Rope',
+              reps: '12–15',
+              animType: 'gymReversePecDeck',
+              tip: 'Duduk menghadap mesin Pec Deck, sapukan lengan ke belakang dengan bahu tetap turun rileks.',
+              setup: 'Atur lengan mesin Pec Deck ke posisi paling depan, duduk menghadap sandaran dada, dan pegang handle sejajar bahu.',
+              exec: 'Buka kedua lengan lurus ke samping-belakang hingga sejajar garis bahu, tahan 1 detik, lalu kembali perlahan.',
+              focus: 'Isolasi murni otot bahu belakang (posterior deltoid) tanpa bantuan otot punggung bawah.',
+              avoid: 'Jangan mengangkat pundak ke atas atau memajukan leher saat menarik.'
             }
           },
           {
@@ -1233,13 +875,15 @@
               avoid: 'Jangan menekuk siku untuk ikut menarik dumbbell.'
             },
             gym: {
-              name: 'Dumbbell / Smith Machine Shrugs',
-              prop: 'Dumbbell / Smith Machine',
-              tip: 'Angkat bahu lurus ke atas menuju telinga, tahan 1 detik lalu turunkan perlahan.',
-              setup: 'Genggam bar Smith Machine atau dumbbell berat dengan postur dada tegak dan pandangan lurus.',
-              exec: 'Angkat bahu setinggi mungkin lurus ke atas, tahan 1 detik, lalu kontrol turun.',
-              focus: 'Puncak kontraksi otot traps atas tanpa hentakan lutut.',
-              avoid: 'Jangan menundukkan kepala ke depan saat mengangkat bahu.'
+              name: 'Smith Machine / Trap Bar Shrugs',
+              prop: 'Smith Machine / Trap Bar',
+              reps: '10–12',
+              animType: 'shrugs',
+              tip: 'Angkat bahu lurus vertikal menuju telinga pada rel Smith Machine, tahan 1 detik di atas.',
+              setup: 'Berdiri tegak di dalam Smith Machine (atau Trap Bar), genggam bar selebar bahu dengan lengan lurus rileks.',
+              exec: 'Angkat kedua bahu lurus ke atas setinggi mungkin tanpa menekuk siku, tahan 1 detik, lalu turunkan penuh.',
+              focus: 'Lintasan lurus Smith Machine memungkinkan beban berat pada upper trapezius dengan aman.',
+              avoid: 'Jangan memutar bahu atau menundukkan kepala ke depan.'
             }
           },
           {
@@ -1270,13 +914,15 @@
               avoid: 'Jangan mengangkat kepala atau bahu dari sandaran bench.'
             },
             gym: {
-              name: 'Incline Dumbbell Curl / Cable Curl',
-              prop: 'Incline Bench / Cable Station',
-              tip: 'Jaga siku tetap diam di samping badan dan kencangkan biceps di puncak gerakan.',
-              setup: 'Duduk di incline bench atau berdiri tegak di depan kabel bawah dengan siku terkunci di sisi tubuh.',
-              exec: 'Tekuk siku penuh, remas biceps 1 detik di atas, lalu turunkan terkontrol hingga lengan lurus.',
-              focus: 'Kontraksi penuh otot biceps dengan tegangan konstan.',
-              avoid: 'Jangan mengayunkan pinggang ke belakang.'
+              name: 'Preacher Curl Machine / Cable Curl',
+              prop: 'Preacher Curl Machine / Low Cable',
+              reps: '10–12',
+              animType: 'gymPreacherCurl',
+              tip: 'Tempelkan ketiak dan lengan atas penuh di bantalan miring Preacher Curl agar tidak ada ayunan.',
+              setup: 'Atur kursi Preacher Curl Machine agar ketiak menempel pas di puncak bantalan dan bagian belakang lengan rata di pad.',
+              exec: 'Tekuk siku mengangkat pegangan ke atas hingga biceps teremas penuh, lalu turunkan perlahan hingga hampir lurus.',
+              focus: 'Isolasi total otot biceps bagian bawah dan puncak kontraksi tanpa bantuan bahu.',
+              avoid: 'Jangan menjatuhkan beban dengan cepat ke titik terbawah (jaga kontrol siku).'
             }
           },
           {
@@ -1307,13 +953,15 @@
               avoid: 'Jangan menjatuhkan beban dengan cepat.'
             },
             gym: {
-              name: 'Rope Hammer Curl / Dumbbell Hammer Curl',
-              prop: 'Cable Station / Dumbbell',
-              tip: 'Gunakan rope attachment atau dumbbell dengan genggaman netral tanpa mengayun.',
-              setup: 'Pasang tali (rope) pada katrol bawah, genggam ujung tali dengan telapak saling berhadapan.',
-              exec: 'Tarik tali ke arah bahu sambil menjaga siku diam di sisi tubuh, lalu kembalikan perlahan.',
-              focus: 'Tegangan konstan pada brachialis dan brachioradialis.',
-              avoid: 'Jangan menarik siku ke belakang saat mengangkat beban.'
+              name: 'Cable Rope Hammer Curl',
+              prop: 'Low Cable Station + Rope',
+              reps: '10–12',
+              animType: 'gymCableCurl',
+              tip: 'Gunakan rope attachment di katrol bawah dengan genggaman netral (ibu jari ke atas) tanpa mengayun.',
+              setup: 'Pasang rope pada katrol kabel paling bawah, berdiri tegak, dan kunci kedua siku di sisi rusuk.',
+              exec: 'Tarik tali ke atas menuju bahu sambil menjaga ibu jari mengarah ke atas, tahan 1 detik, lalu turunkan terkontrol.',
+              focus: 'Tegangan kabel konstan menebalkan otot brachialis dan brachioradialis.',
+              avoid: 'Jangan menarik siku ke belakang atau mengayunkan pinggul.'
             }
           }
         ]
@@ -1355,13 +1003,15 @@
               avoid: 'Jangan menjauhkan dumbbell dari kaki karena akan membebani punggung bawah.'
             },
             gym: {
-              name: 'Barbell / Dumbbell Romanian Deadlift (RDL)',
-              prop: 'Barbell / Dumbbell',
-              tip: 'Geser bar/dumbbell dekat dengan paha dan tulang kering sambil mendorong pinggul ke belakang.',
-              setup: 'Genggam bar selebar bahu, kunci perut, dan pertahankan sudut lutut sedikit menekuk secara tetap.',
-              exec: 'Dorong pinggul ke belakang hingga bar berada di bawah lutut/tulang kering atas, lalu dorong pinggul kembali berdiri tegak.',
-              focus: 'Peregangan maksimal paha belakang dan dorongan kuat dari otot bokong.',
-              avoid: 'Jangan menghentakkan punggung bawah ke belakang di titik teratas.'
+              name: 'Barbell Romanian Deadlift / Smith Machine RDL',
+              prop: 'Olympic Barbell / Smith Machine',
+              reps: '8–10',
+              animType: 'rdl',
+              tip: 'Geser bar rapat di depan paha dan tulang kering sambil mendorong pinggul jauh ke belakang.',
+              setup: 'Genggam bar selebar bahu di depan paha, kunci core, dan pertahankan sudut lutut sedikit menekuk secara tetap (15°).',
+              exec: 'Dorong pinggul ke belakang hingga bar berada di bawah lutut/pertengahan tulang kering, lalu dorong pinggul maju berdiri tegak.',
+              focus: 'Beban progresif pada paha belakang (hamstrings) dan bokong dengan punggung netral.',
+              avoid: 'Jangan membungkukkan punggung bawah atau menghentakkan pinggang ke depan di atas.'
             }
           },
           {
@@ -1392,13 +1042,15 @@
               avoid: 'Jangan mendorong menggunakan jari kaki belakang; fokus kerja pada kaki depan.'
             },
             gym: {
-              name: 'Bulgarian Split Squat / Walking Lunges',
-              prop: 'Bench / Dumbbell / Smith',
-              tip: 'Jaga keseimbangan dan dorong melalui tumit kaki depan untuk melatih glutes & quads.',
-              setup: 'Gunakan bench standar dengan sepasang dumbbell atau Smith Machine untuk stabilitas ekstra.',
-              exec: 'Turunkan pinggul dalam dengan kontrol penuh, lalu dorong kuat kembali ke posisi awal.',
-              focus: 'Peregangan dalam pada otot bokong di titik terbawah.',
-              avoid: 'Jangan membiarkan lutut depan melipat ke arah dalam.'
+              name: 'V-Squat / Pendulum Squat / Bulgarian Split Squat',
+              prop: 'V-Squat / Pendulum Machine / Smith',
+              reps: '8–10 / kaki',
+              animType: 'gymHackSquat',
+              tip: 'Gunakan mesin V-Squat / Pendulum Squat (atau Smith Split Squat) untuk kedalaman glutes & paha maksimal.',
+              setup: 'Posisikan bahu di bantalan mesin V-Squat/Pendulum dengan kaki sedikit lebih tinggi di platform untuk menekankan bokong dan hamstring.',
+              exec: 'Turunkan pinggul secara dalam dan terkontrol penuh, lalu dorong kuat melalui tumit tanpa mengunci lutut.',
+              focus: 'Lintasan melengkung mesin V-Squat / Pendulum memberikan regangan dalam pada bokong dan paha.',
+              avoid: 'Jangan mengangkat punggung bawah lepas dari bantalan di posisi terbawah.'
             }
           },
           {
@@ -1429,13 +1081,15 @@
               avoid: 'Jangan memaksakan turun lebih dalam jika punggung bawah mulai melengkung.'
             },
             gym: {
-              name: 'Seated / Lying Leg Curl Machine',
-              prop: 'Leg Curl Machine',
-              tip: 'Fokus kontraksi hamstring secara penuh di setiap repetisi dengan tempo terkontrol.',
-              setup: 'Atur posisi kursi dan bantalan kaki dengan pas sebelum memulai set.',
-              exec: 'Tekuk kaki penuh hingga titik maksimal, tahan 1 detik, lalu kembalikan dalam 3 detik.',
-              focus: 'Isolasi otot paha belakang dengan stabilitas penuh.',
-              avoid: 'Jangan menggunakan momentum ayunan tubuh.'
+              name: 'Lying Leg Curl Machine',
+              prop: 'Prone Lying Leg Curl Machine',
+              reps: '10–12',
+              animType: 'gymLyingLegCurl',
+              tip: 'Tengkurap di mesin leg curl, tekan pinggul ke bantalan dan tekuk tumit penuh ke arah bokong.',
+              setup: 'Berbaring tengkurap di mesin dengan lutut tepat di pinggir bantalan dan bantalan rol di atas pergelangan kaki.',
+              exec: 'Tekuk kaki ke atas hingga bantalan hampir menyentuh bokong, tahan 1 detik, lalu turunkan perlahan dalam 3 detik.',
+              focus: 'Isolasi otot paha belakang pada posisi pinggul lurus (menargetkan biceps femoris short head).',
+              avoid: 'Jangan mengangkat pinggul dari bantalan bangku saat menarik beban.'
             }
           },
           {
@@ -1466,13 +1120,15 @@
               avoid: 'Jangan mendongakkan kepala ke belakang; arahkan pandangan ke depan.'
             },
             gym: {
-              name: 'Hip Thrust / Glute Bridge Machine',
-              prop: 'Hip Thrust Machine / Barbell + Bench',
-              tip: 'Dorong pinggul hingga sejajar dengan bahu dan lutut, remas bokong kuat di posisi atas.',
-              setup: 'Pasang bantalan busa pada bar atau sabuk mesin tepat di lipatan pinggul dan kunci punggung atas di sandaran.',
-              exec: 'Dorong pinggul ke atas secara eksplosif, tahan 1–2 detik sambil meremas bokong, lalu turunkan perlahan.',
-              focus: 'Beban maksimal pada otot bokong di titik kontraksi puncak.',
-              avoid: 'Jangan mendorong menggunakan ujung jari kaki.'
+              name: 'Hip Thrust Machine / Glute Kickback Cable',
+              prop: 'Plate-Loaded Hip Thrust Machine / Ankle Cable',
+              reps: '10–12',
+              animType: 'gymHipThrustMachine',
+              tip: 'Kunci sabuk bantalan mesin di lipatan pinggul, dorong pinggul hingga sejajar lutut dan remas bokong 1–2 detik.',
+              setup: 'Duduk di Hip Thrust Machine dengan punggung atas di sandaran, kencangkan sabuk bantalan di lipatan pinggul, dan kaki menapak platform.',
+              exec: 'Dorong pinggul ke atas secara eksplosif hingga torso dan paha sejajar lantai, remas bokong kuat 1–2 detik, lalu turun terkontrol.',
+              focus: 'Beban berat aman tanpa repot menyeimbangkan barbel untuk pertumbuhan maksimal gluteus maximus.',
+              avoid: 'Jangan mendongakkan kepala ke belakang atau mendorong dengan ujung jari kaki.'
             }
           },
           {
@@ -1504,11 +1160,13 @@
             },
             gym: {
               name: 'Seated Calf Raise Machine',
-              prop: 'Seated Calf Machine',
-              tip: 'Turunkan tumit perlahan untuk regangan penuh lalu dorong naik dengan repetisi lebih tinggi.',
-              setup: 'Duduk di mesin betis duduk dengan bantalan tepat di atas lutut dan ujung kaki di pijakan.',
-              exec: 'Lakukan 15–20 repetisi terkontrol penuh dengan jeda 1 detik di atas.',
-              focus: 'Ketahanan dan hipertrofi otot betis soleus.',
+              prop: 'Seated Calf Raise Machine',
+              reps: '15–20',
+              animType: 'gymSeatedCalfMachine',
+              tip: 'Turunkan tumit perlahan di bawah pijakan untuk regangan penuh lalu jinjit setinggi mungkin.',
+              setup: 'Duduk di Seated Calf Raise Machine dengan bantalan terkunci tepat di atas lutut dan bola telapak kaki menapak di pijakan.',
+              exec: 'Lepas tuas pengaman, turunkan tumit perlahan selama 2 detik, lalu dorong jinjit maksimal dan tahan 1 detik di atas.',
+              focus: 'Isolasi otot betis dalam (soleus) pada posisi lutut ditekuk 90°.',
               avoid: 'Jangan memotong setengah rentang gerak di bagian bawah.'
             }
           },
@@ -1540,635 +1198,20 @@
               avoid: 'Jangan menjatuhkan kaki lurus ke bawah dengan cepat.'
             },
             gym: {
-              name: 'Cable Crunch / Ab Wheel Rollout',
-              prop: 'Cable Station / Ab Wheel',
-              tip: 'Kunci core agar pinggang tidak melengkung dan jaga ketegangan perut sepanjang gerakan.',
-              setup: 'Berlutut di matras memegang Ab Wheel di bawah bahu dengan perut dan bokong dikencangkan.',
-              exec: 'Gelindingkan roda ke depan sejauh kemampuan menjaga punggung tetap netral, lalu tarik kembali menggunakan perut.',
-              focus: 'Kekuatan anti-ekstensi core secara menyeluruh.',
-              avoid: 'Jangan membiarkan pinggul turun melengkung ke lantai.'
+              name: 'Hanging Leg Raise / Captain\'s Chair',
+              prop: 'Captain\'s Chair / Pull-Up Bar',
+              reps: '12–15',
+              animType: 'gymCaptainsChair',
+              tip: 'Sandarkan punggung rapat di Captain\'s Chair, angkat panggul dan kaki ke atas tanpa mengayun.',
+              setup: 'Bertumpu pada bantalan lengan bawah di Captain\'s Chair (atau bergantung di Pull-Up Bar) dengan punggung menempel rapat.',
+              exec: 'Buang napas sambil mengangkat kaki dan menggulung panggul sedikit ke atas hingga sejajar pinggul, lalu turunkan perlahan.',
+              focus: 'Aktivasi intens otot perut bagian bawah (lower abs) dan fleksor pinggul terkontrol.',
+              avoid: 'Jangan mengayunkan kaki ke belakang untuk mencuri momentum.'
             }
           }
         ]
       },
-      {
-        dayId: 'minggu',
-        shortDay: 'Min',
-        fullDay: 'Minggu',
-        title: 'REST DAY',
-        subtitle: 'Istirahat Total & Persiapan Siklus Baru',
-        duration: 'Full Rest',
-        isRest: true,
-        restItem: {
-          id: 'min-rest',
-          title: 'Istirahat Total Hari Minggu',
-          checklistLabel: 'Tandai Rest Day Selesai',
-          tips: [
-            'Istirahat total dari latihan beban agar jaringan otot pulih dan tumbuh optimal.',
-            'Penuhi kebutuhan protein harian (1.6–2.0 g/kg berat badan) serta hidrasi yang cukup.',
-            'Siapkan perlengkapan & cek target beban untuk memulai siklus hari Senin.'
-          ]
-        },
-        exercises: []
-      }
-    ];
-
-    // =========================================================================
-    // 1B. MESIN ILUSTRASI BIOMEKANIK SVG ANIMASI (100% OFFLINE VECTOR)
-    // =========================================================================
-    const BIOMECHANICS_SCENES = {
-      benchPress: {
-        labelStart: 'Posisi Bawah (Siku Turun)',
-        labelPeak: 'Posisi Puncak (Dorong Atas)',
-        render(t) {
-          // t: 0 = bawah, 1 = atas
-          const handY = 98 - t * 44;
-          const elbowX = 122 + t * 14;
-          const elbowY = 122 - t * 34;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <!-- Lantai / Bench -->
-              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <line x1="82" y1="132" x2="82" y2="145" stroke="#475569" stroke-width="3"/>
-              <line x1="182" y1="132" x2="182" y2="145" stroke="#475569" stroke-width="3"/>
-              <!-- Tubuh Berbaring -->
-              <circle cx="88" cy="112" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="100" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <!-- Paha & Kaki -->
-              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Otot Dada -->
-              <ellipse cx="122" cy="111" rx="14" ry="7" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan & Dumbbell -->
-              <polyline points="116,115 ${elbowX},${elbowY} 128,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="114" y="${handY - 6}" width="28" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Panah Arah Gerak -->
-              <line x1="162" y1="100" x2="162" y2="52" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="162,46 157,55 167,55" fill="#2dd4bf"/>
-              <polygon points="162,106 157,97 167,97" fill="#64748b"/>
-            </svg>
-          `;
-        }
-      },
-      inclinePress: {
-        labelStart: 'Posisi Bawah (Dada Atas)',
-        labelPeak: 'Posisi Puncak (Dorong Diagonal)',
-        render(t) {
-          const handX = 126 + t * 18;
-          const handY = 92 - t * 40;
-          const elbowX = 108 + t * 22;
-          const elbowY = 108 - t * 30;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="150" x2="260" y2="150" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <!-- Incline Bench -->
-              <line x1="75" y1="126" x2="132" y2="82" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
-              <line x1="132" y1="126" x2="178" y2="126" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
-              <line x1="92" y1="115" x2="92" y2="150" stroke="#475569" stroke-width="3"/>
-              <line x1="166" y1="126" x2="166" y2="150" stroke="#475569" stroke-width="3"/>
-              <!-- Tubuh -->
-              <circle cx="96" cy="84" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="104" y1="92" x2="142" y2="120" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="142,120 182,120 194,149" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Dada Atas -->
-              <ellipse cx="116" cy="96" rx="12" ry="6" transform="rotate(-35 116 96)" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan & Dumbbell -->
-              <polyline points="112,96 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="${handX - 13}" y="${handY - 6}" width="26" height="11" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Panah Diagonal -->
-              <line x1="158" y1="90" x2="176" y2="50" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="179,44 170,51 179,55" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      chestFly: {
-        labelStart: 'Lengan Terbuka (Regangan Dada)',
-        labelPeak: 'Lengan Rapat (Kontraksi Dada)',
-        render(t) {
-          const handX = 104 + t * 28;
-          const handY = 98 - t * 44;
-          const elbowX = 96 + t * 34;
-          const elbowY = 114 - t * 36;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <circle cx="88" cy="112" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="100" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <ellipse cx="122" cy="111" rx="15" ry="7" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Busur Gerak -->
-              <path d="M 102 98 Q 108 62 132 54" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="136,53 127,51 129,59" fill="#2dd4bf"/>
-              <polyline points="118,114 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-            </svg>
-          `;
-        }
-      },
-      singleRow: {
-        labelStart: 'Lengan Lurus ke Bawah',
-        labelPeak: 'Tarik Siku ke Arah Pinggul',
-        render(t) {
-          const handX = 148 - t * 24;
-          const handY = 128 - t * 38;
-          const elbowX = 146 - t * 34;
-          const elbowY = 104 - t * 38;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <!-- Kursi / Bench Tumpuan -->
-              <rect x="148" y="106" width="54" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <line x1="156" y1="113" x2="156" y2="152" stroke="#475569" stroke-width="3"/>
-              <line x1="194" y1="113" x2="194" y2="152" stroke="#475569" stroke-width="3"/>
-              <!-- Tubuh Condong -->
-              <circle cx="172" cy="70" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="162" y1="78" x2="104" y2="92" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <!-- Tangan Tumpuan & Kaki -->
-              <line x1="158" y1="80" x2="168" y2="106" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
-              <polyline points="104,92 94,124 88,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Otot Lats -->
-              <ellipse cx="134" cy="88" rx="18" ry="7" transform="rotate(-14 134 88)" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan Tarik & Dumbbell -->
-              <polyline points="150,82 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="${handX - 13}" y="${handY - 5}" width="26" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Panah Tarik ke Pinggul -->
-              <line x1="126" y1="126" x2="108" y2="86" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="105,80 104,90 113,86" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      bentRow: {
-        labelStart: 'Condong 45° — Lengan Lurus',
-        labelPeak: 'Tarik Kedua Siku ke Belakang',
-        render(t) {
-          const handX = 160 - t * 24;
-          const handY = 122 - t * 34;
-          const elbowX = 156 - t * 36;
-          const elbowY = 98 - t * 36;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="176" cy="60" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="166" y1="68" x2="112" y2="96" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="112,96 122,124 114,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Punggung Tengah & Lats -->
-              <ellipse cx="138" cy="86" rx="18" ry="7" transform="rotate(-26 138 86)" fill="#f43f5e" class="muscle-glow"/>
-              <polyline points="156,74 ${elbowX},${elbowY} ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="${handX - 13}" y="${handY - 5}" width="26" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <line x1="136" y1="120" x2="116" y2="84" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="113,78 113,88 121,84" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      pullover: {
-        labelStart: 'Beban di Atas Dada',
-        labelPeak: 'Regangan ke Belakang Kepala',
-        render(t) {
-          // t=0 atas dada, t=1 belakang kepala
-          const angle = (-90 - t * 75) * (Math.PI / 180);
-          const shX = 114;
-          const shY = 114;
-          const len = 54;
-          const handX = shX + Math.cos(angle) * len;
-          const handY = shY + Math.sin(angle) * len;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <circle cx="88" cy="112" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="99" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Lats -->
-              <ellipse cx="126" cy="119" rx="16" ry="6" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Busur Pullover -->
-              <path d="M 114 56 A 58 58 0 0 0 58 102" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="57,106 54,97 62,99" fill="#2dd4bf"/>
-              <line x1="${shX}" y1="${shY}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
-              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-            </svg>
-          `;
-        }
-      },
-      overheadPress: {
-        labelStart: 'Sejajar Telinga / Bahu',
-        labelPeak: 'Dorong Lurus ke Atas Kepala',
-        render(t) {
-          const handY = 58 - t * 34;
-          const elbowY = 72 - t * 32;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <!-- Tampak Depan Berdiri -->
-              <circle cx="140" cy="48" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <rect x="124" y="62" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
-              <line x1="131" y1="106" x2="127" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-              <line x1="149" y1="106" x2="153" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-              <!-- Highlight Bahu -->
-              <circle cx="121" cy="66" r="8" fill="#f43f5e" class="muscle-glow"/>
-              <circle cx="159" cy="66" r="8" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan Kiri & Kanan -->
-              <polyline points="122,66 104,${elbowY} 110,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="158,66 176,${elbowY} 170,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="98" y="${handY - 5}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <rect x="158" y="${handY - 5}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Panah -->
-              <line x1="82" y1="62" x2="82" y2="24" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="82,18 77,27 87,27" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      lateralRaise: {
-        labelStart: 'Lengan di Samping Paha',
-        labelPeak: 'Angkat Sejajar Bahu (Huruf T)',
-        render(t) {
-          const handXLeft = 114 - t * 38;
-          const handY = 104 - t * 38;
-          const handXRight = 166 + t * 38;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="140" cy="46" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <rect x="124" y="60" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
-              <line x1="131" y1="104" x2="127" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-              <line x1="149" y1="104" x2="153" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-              <!-- Highlight Bahu Samping -->
-              <circle cx="120" cy="65" r="8" fill="#f43f5e" class="muscle-glow"/>
-              <circle cx="160" cy="65" r="8" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan -->
-              <line x1="122" y1="65" x2="${handXLeft}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <line x1="158" y1="65" x2="${handXRight}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="${handXLeft - 8}" y="${handY - 6}" width="16" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <rect x="${handXRight - 8}" y="${handY - 6}" width="16" height="12" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Busur Angkat -->
-              <path d="M 106 104 Q 82 90 74 68" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="73,63 70,72 78,70" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      rearDeltFly: {
-        labelStart: 'Badan Condong — Tangan di Bawah',
-        labelPeak: 'Buka Sayap ke Samping Bahu',
-        render(t) {
-          const handX = 166 - t * 18;
-          const handY = 122 - t * 44;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="180" cy="68" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="170" y1="74" x2="112" y2="92" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="112,92 122,122 114,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Bahu Belakang -->
-              <circle cx="160" cy="75" r="9" fill="#f43f5e" class="muscle-glow"/>
-              <line x1="160" y1="76" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
-              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <path d="M 168 122 Q 146 105 148 80" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="149,74 143,82 152,83" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      shrugs: {
-        labelStart: 'Bahu Rileks ke Bawah',
-        labelPeak: 'Angkat Bahu ke Arah Telinga',
-        render(t) {
-          const shY = 66 - t * 11;
-          const handY = 112 - t * 11;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="140" cy="44" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <rect x="124" y="62" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
-              <line x1="131" y1="106" x2="127" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-              <line x1="149" y1="106" x2="153" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-              <!-- Highlight Traps Atas -->
-              <polygon points="122,64 134,54 146,54 158,64" fill="#f43f5e" class="muscle-glow"/>
-              <line x1="118" y1="${shY}" x2="114" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <line x1="162" y1="${shY}" x2="166" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="104" y="${handY - 4}" width="20" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <rect x="156" y="${handY - 4}" width="20" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <line x1="94" y1="72" x2="94" y2="48" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="94,42 89,51 99,51" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      bicepCurl: {
-        labelStart: 'Lengan Lurus di Samping',
-        labelPeak: 'Tekuk Siku ke Arah Bahu',
-        render(t) {
-          const angle = (90 - t * 135) * (Math.PI / 180);
-          const elX = 136;
-          const elY = 92;
-          const len = 34;
-          const handX = elX + Math.cos(angle) * len;
-          const handY = elY + Math.sin(angle) * len;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="136" cy="36" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="136" y1="48" x2="136" y2="104" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
-              <line x1="136" y1="104" x2="136" y2="156" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
-              <!-- Highlight Biceps -->
-              <ellipse cx="141" cy="74" rx="6" ry="12" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan Atas Diam + Lengan Bawah Bergerak -->
-              <line x1="136" y1="56" x2="${elX}" y2="${elY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
-              <line x1="${elX}" y1="${elY}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
-              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <path d="M 142 126 A 36 36 0 0 0 164 70" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="163,64 159,73 168,72" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      hammerCurl: {
-        labelStart: 'Genggaman Netral di Bawah',
-        labelPeak: 'Angkat Ibu Jari ke Atas',
-        render(t) {
-          return BIOMECHANICS_SCENES.bicepCurl.render(t);
-        }
-      },
-      tricepExtension: {
-        labelStart: 'Tekuk Siku di Belakang Kepala',
-        labelPeak: 'Luruskan Siku ke Atas',
-        render(t) {
-          const handX = 120 + t * 18;
-          const handY = 58 - t * 38;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="144" cy="54" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="140" y1="66" x2="140" y2="116" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
-              <line x1="140" y1="116" x2="140" y2="156" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
-              <!-- Highlight Triceps -->
-              <ellipse cx="133" cy="52" rx="5" ry="12" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan Atas Vertikal -->
-              <polyline points="138,68 136,42 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="${handX - 11}" y="${handY - 5}" width="22" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <line x1="106" y1="58" x2="106" y2="22" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="106,16 101,25 111,25" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      skullCrusher: {
-        labelStart: 'Tekuk Siku ke Samping Kepala',
-        labelPeak: 'Luruskan Siku ke Atas',
-        render(t) {
-          const handX = 94 + t * 24;
-          const handY = 106 - t * 44;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="145" x2="260" y2="145" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <rect x="65" y="124" width="135" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <circle cx="96" cy="112" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="107" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="168,116 202,116 214,144" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <ellipse cx="114" cy="96" rx="5" ry="11" fill="#f43f5e" class="muscle-glow"/>
-              <polyline points="118,114 118,86 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <path d="M 88 104 Q 90 72 114 62" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="119,60 110,59 113,67" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      armSuperset: {
-        labelStart: '1. Curl Lengan Depan',
-        labelPeak: '2. Kickback Lengan Belakang',
-        render(t) {
-          // Transisi dari posisi curl tegak ke posisi kickback condong
-          if (t < 0.5) {
-            const p = t * 2;
-            return BIOMECHANICS_SCENES.bicepCurl.render(p);
-          }
-          const p = (t - 0.5) * 2;
-          const handX = 148 - p * 36;
-          const handY = 114 - p * 32;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="152" x2="260" y2="152" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="176" cy="64" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="166" y1="72" x2="112" y2="96" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="112,96 122,124 114,151" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <ellipse cx="144" cy="76" rx="11" ry="5" transform="rotate(-15 144 76)" fill="#f43f5e" class="muscle-glow"/>
-              <polyline points="158,76 142,84 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="${handX}" cy="${handY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <path d="M 146 116 Q 124 106 112 86" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="109,81 110,90 118,86" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      squat: {
-        labelStart: 'Posisi Bawah (Paha Sejajar Lantai)',
-        labelPeak: 'Dorong Tumit Berdiri Tegak',
-        render(t) {
-          // t=0 jongkok bawah, t=1 berdiri tegak
-          const hipX = 110 + t * 24;
-          const hipY = 116 - t * 32;
-          const kneeX = 158 - t * 20;
-          const kneeY = 116 + t * 4;
-          const headX = 136 - t * 2;
-          const headY = 62 - t * 28;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="${headX}" cy="${headY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="${headX - 4}" y1="${headY + 11}" x2="${hipX}" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <!-- Paha & Betis -->
-              <line x1="${hipX}" y1="${hipY}" x2="${kneeX}" y2="${kneeY}" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round"/>
-              <line x1="${kneeX}" y1="${kneeY}" x2="136" y2="154" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round"/>
-              <!-- Highlight Paha Depan & Bokong -->
-              <ellipse cx="${(hipX + kneeX) / 2}" cy="${(hipY + kneeY) / 2 - 4}" rx="15" ry="6" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Dumbbell di Dada -->
-              <polyline points="${headX - 2},${headY + 16} ${headX + 14},${headY + 26}" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="${headX + 10}" y="${headY + 18}" width="12" height="18" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Panah Naik-Turun -->
-              <line x1="186" y1="118" x2="186" y2="74" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="186,68 181,77 191,77" fill="#2dd4bf"/>
-              <polygon points="186,124 181,115 191,115" fill="#64748b"/>
-            </svg>
-          `;
-        }
-      },
-      lunge: {
-        labelStart: 'Turun Lutut Membentuk 90°',
-        labelPeak: 'Dorong Kaki Depan Berdiri',
-        render(t) {
-          const hipY = 114 - t * 28;
-          const backKneeY = 146 - t * 24;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="136" cy="${hipY - 52}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="136" y1="${hipY - 40}" x2="136" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <!-- Kaki Depan -->
-              <polyline points="136,${hipY} 174,116 174,154" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Kaki Belakang -->
-              <polyline points="136,${hipY} 104,${backKneeY} 84,154" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Paha Depan -->
-              <ellipse cx="156" cy="${(hipY + 116) / 2}" rx="14" ry="6" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Dumbbell di Samping -->
-              <line x1="136" y1="${hipY - 34}" x2="136" y2="${hipY + 6}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="124" y="${hipY + 2}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <line x1="204" y1="118" x2="204" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="204,76 199,85 209,85" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      splitSquat: {
-        labelStart: 'Kaki Belakang di Kursi/Bench',
-        labelPeak: 'Dorong Tumit Depan Naik',
-        render(t) {
-          const hipY = 114 - t * 26;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <!-- Kursi / Bench Belakang -->
-              <rect x="52" y="114" width="44" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <line x1="60" y1="121" x2="60" y2="156" stroke="#475569" stroke-width="3"/>
-              <line x1="88" y1="121" x2="88" y2="156" stroke="#475569" stroke-width="3"/>
-              <circle cx="144" cy="${hipY - 52}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="140" y1="${hipY - 40}" x2="136" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="136,${hipY} 178,116 178,154" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="136,${hipY} 102,132 76,113" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <ellipse cx="136" cy="${hipY + 4}" rx="12" ry="8" fill="#f43f5e" class="muscle-glow"/>
-              <line x1="140" y1="${hipY - 34}" x2="140" y2="${hipY + 6}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="128" y="${hipY + 2}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-            </svg>
-          `;
-        }
-      },
-      legCurl: {
-        labelStart: 'Kaki Lurus Tengkurap',
-        labelPeak: 'Tekuk Tumit ke Arah Bokong',
-        render(t) {
-          const angle = (0 - t * 95) * (Math.PI / 180);
-          const kneeX = 166;
-          const kneeY = 132;
-          const len = 48;
-          const footX = kneeX + Math.cos(angle) * len;
-          const footY = kneeY + Math.sin(angle) * len;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="72" cy="126" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="83" y1="132" x2="166" y2="132" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <!-- Highlight Paha Belakang -->
-              <ellipse cx="144" cy="126" rx="18" ry="6" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Betis & Dumbbell di Kaki -->
-              <line x1="${kneeX}" y1="${kneeY}" x2="${footX}" y2="${footY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
-              <circle cx="${footX}" cy="${footY}" r="7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <path d="M 216 126 A 48 48 0 0 0 172 82" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="167,81 175,78 174,86" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      rdl: {
-        labelStart: 'Dorong Pinggul ke Belakang',
-        labelPeak: 'Berdiri Tegak & Remas Bokong',
-        render(t) {
-          // t=0 membungkuk hip hinge, t=1 berdiri tegak
-          const hipX = 114 + t * 22;
-          const headX = 178 - t * 42;
-          const headY = 74 - t * 38;
-          const handX = 166 - t * 24;
-          const handY = 122 - t * 30;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="${headX}" cy="${headY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="${headX - 6}" y1="${headY + 10}" x2="${hipX}" y2="92" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="${hipX},92 134,124 134,154" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Hamstring & Glutes -->
-              <ellipse cx="${hipX + 4}" cy="108" rx="9" ry="16" transform="rotate(-18 ${hipX} 108)" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Lengan & Dumbbell -->
-              <line x1="${headX - 12}" y1="${headY + 18}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="${handX - 12}" y="${handY - 5}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <!-- Panah Pinggul ke Belakang -->
-              <line x1="136" y1="82" x2="104" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="98,82 107,77 107,87" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      hipThrust: {
-        labelStart: 'Pinggul Turun Terkontrol',
-        labelPeak: 'Dorong Pinggul Lurus & Remas Bokong',
-        render(t) {
-          const hipY = 134 - t * 34;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="84" cy="130" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="95" y1="134" x2="148" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="148,${hipY} 186,102 198,144" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Glutes -->
-              <ellipse cx="146" cy="${hipY + 5}" rx="13" ry="8" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Dumbbell di Lipatan Pinggul -->
-              <rect x="138" y="${hipY - 12}" width="22" height="11" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <line x1="149" y1="132" x2="149" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="149,76 144,85 154,85" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      calfRaise: {
-        labelStart: 'Tumit Turun Regangan Penuh',
-        labelPeak: 'Jinjit Setinggi Mungkin',
-        render(t) {
-          const liftY = t * 14;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <!-- Step / Pijakan -->
-              <rect x="116" y="148" width="44" height="10" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-              <circle cx="138" cy="${36 - liftY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <line x1="138" y1="${48 - liftY}" x2="138" y2="${98 - liftY}" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
-              <line x1="138" y1="${98 - liftY}" x2="138" y2="${142 - liftY}" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
-              <!-- Telapak Jinjit -->
-              <line x1="136" y1="${142 - liftY}" x2="152" y2="148" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <!-- Highlight Betis -->
-              <ellipse cx="132" cy="${124 - liftY}" rx="6" ry="12" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Dumbbell -->
-              <line x1="138" y1="${54 - liftY}" x2="138" y2="${98 - liftY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
-              <rect x="126" y="${94 - liftY}" width="24" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <line x1="184" y1="146" x2="184" y2="114" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="184,108 179,117 189,117" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
-      coreCrunch: {
-        labelStart: 'Punggung di Matras',
-        labelPeak: 'Gulung Bahu & Dada ke Lutut',
-        render(t) {
-          const headX = 86 + t * 24;
-          const headY = 128 - t * 32;
-          return `
-            <svg viewBox="0 0 280 175" class="w-full h-full">
-              <line x1="20" y1="146" x2="260" y2="146" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
-              <circle cx="${headX}" cy="${headY}" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-              <path d="M ${headX + 8} ${headY + 8} Q 124 134 152 134" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
-              <polyline points="152,134 184,104 204,144" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Highlight Core / Perut -->
-              <ellipse cx="132" cy="126" rx="16" ry="6" fill="#f43f5e" class="muscle-glow"/>
-              <!-- Dumbbell di Dada -->
-              <rect x="${headX + 10}" y="${headY + 4}" width="18" height="10" rx="3" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
-              <path d="M 84 114 Q 94 92 118 86" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
-              <polygon points="124,85 115,83 117,91" fill="#2dd4bf"/>
-            </svg>
-          `;
-        }
-      },
+      // ... existing code ...
       corePlank: {
         labelStart: 'Posisi Awal Dead Bug / Plank',
         labelPeak: 'Rentangkan Tangan & Kaki Berlawanan',
@@ -2191,441 +1234,639 @@
             </svg>
           `;
         }
+      },
+      // ==================== ADEGAN KHUSUS MESIN GYM KOMERSIAL ====================
+      gymBarbellBench: {
+        labelStart: 'Bar Menyentuh Dada Tengah-Bawah',
+        labelPeak: 'Dorong Barbell Lurus ke Atas',
+        render(t) {
+          const barY = 100 - t * 44;
+          const elbowX = 122 + t * 14;
+          const elbowY = 122 - t * 34;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="148" x2="260" y2="148" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Tiang Rack Barbell -->
+              <line x1="96" y1="42" x2="96" y2="148" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+              <rect x="88" y="144" width="18" height="4" rx="2" fill="#64748b"/>
+              <!-- Flat Bench -->
+              <rect x="70" y="124" width="130" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="184" y1="132" x2="184" y2="148" stroke="#475569" stroke-width="3"/>
+              <!-- Tubuh -->
+              <circle cx="92" cy="112" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="103" y1="116" x2="168" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="168,116 202,116 214,147" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="124" cy="111" rx="15" ry="7" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan & Plat Olympic Barbell -->
+              <polyline points="118,115 ${elbowX},${elbowY} 128,${barY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="128" cy="${barY}" r="14" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+              <circle cx="128" cy="${barY}" r="4" fill="#e0f2fe"/>
+              <line x1="164" y1="102" x2="164" y2="52" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="164,46 159,55 169,55" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymLatPulldown: {
+        labelStart: 'Lengan Terentang Penuh di Atas',
+        labelPeak: 'Tarik Bar ke Dada Atas (Siku Turun)',
+        render(t) {
+          const barY = 38 + t * 44;
+          const elbowX = 114 - t * 12;
+          const elbowY = 64 + t * 32;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Rangka Mesin Lat Pulldown & Katrol Atas -->
+              <polyline points="62,154 62,20 148,20" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="52" y="54" width="20" height="58" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+              <circle cx="136" cy="22" r="5" fill="#38bdf8"/>
+              <!-- Kabel -->
+              <line x1="136" y1="22" x2="136" y2="${barY}" stroke="#94a3b8" stroke-width="2"/>
+              <!-- Kursi & Bantalan Paha -->
+              <rect x="114" y="122" width="44" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="136" y1="129" x2="136" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <rect x="148" y="106" width="16" height="8" rx="4" fill="#38bdf8"/>
+              <!-- Tubuh Duduk -->
+              <circle cx="128" cy="68" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="128" y1="80" x2="128" y2="120" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="128,120 162,120 168,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Otot Lats -->
+              <ellipse cx="122" cy="96" rx="7" ry="15" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan & Bar -->
+              <polyline points="128,84 ${elbowX},${elbowY} 136,${barY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="116" y1="${barY}" x2="156" y2="${barY}" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="176" y1="42" x2="176" y2="82" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="176,88 171,79 181,79" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymChestPressMachine: {
+        labelStart: 'Handle Sejajar Dada (Regangan)',
+        labelPeak: 'Dorong Lengan Mesin ke Depan',
+        render(t) {
+          const handX = 128 + t * 44;
+          const handY = 86 - t * 14;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Rangka & Sandaran Mesin Chest Press -->
+              <line x1="88" y1="54" x2="104" y2="124" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <rect x="102" y="122" width="44" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="116" y1="129" x2="116" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <!-- Lengan Mesin Berporos Atas -->
+              <line x1="124" y1="30" x2="${handX}" y2="${handY}" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="124" cy="30" r="5" fill="#38bdf8"/>
+              <!-- Tubuh -->
+              <circle cx="104" cy="64" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="108" y1="75" x2="118" y2="118" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="118,118 154,118 164,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="118" cy="84" rx="11" ry="7" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Mendorong Handle -->
+              <line x1="112" y1="84" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="5.5" fill="#38bdf8"/>
+              <line x1="136" y1="62" x2="178" y2="52" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="184,50 174,48 177,57" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymSeatedCableRow: {
+        labelStart: 'Lengan Lurus Pegang V-Handle',
+        labelPeak: 'Tarik ke Perut & Rapatkan Belikat',
+        render(t) {
+          const handX = 166 - t * 44;
+          const elbowX = 136 - t * 44;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Menara Kabel & Bangku Panjang -->
+              <rect x="212" y="34" width="22" height="120" rx="4" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="210" cy="104" r="5" fill="#38bdf8"/>
+              <rect x="68" y="124" width="124" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="84" y1="131" x2="84" y2="154" stroke="#475569" stroke-width="3"/>
+              <line x1="178" y1="131" x2="178" y2="154" stroke="#475569" stroke-width="3"/>
+              <!-- Pijakan Kaki -->
+              <line x1="194" y1="108" x2="194" y2="136" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+              <!-- Tubuh Duduk Tegak -->
+              <circle cx="104" cy="64" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="104" y1="76" x2="104" y2="120" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="104,120 152,114 190,122" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Punggung Tengah -->
+              <ellipse cx="98" cy="94" rx="6" ry="15" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Kabel & Lengan Menarik -->
+              <line x1="210" y1="104" x2="${handX}" y2="104" stroke="#94a3b8" stroke-width="2"/>
+              <polyline points="104,84 ${elbowX},104 ${handX},104" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="${handX - 4}" y="98" width="8" height="12" rx="2" fill="#38bdf8"/>
+              <line x1="168" y1="84" x2="124" y2="84" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="118,84 127,79 127,89" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymCableLateral: {
+        labelStart: 'Katrol Bawah di Samping Paha',
+        labelPeak: 'Tarik Kabel ke Samping Sejajar Bahu',
+        render(t) {
+          const handX = 148 + t * 44;
+          const handY = 106 - t * 42;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Menara Kabel Samping -->
+              <rect x="64" y="26" width="18" height="132" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="84" cy="144" r="5" fill="#38bdf8"/>
+              <!-- Tubuh -->
+              <circle cx="132" cy="46" r="11" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <rect x="116" y="60" width="32" height="44" rx="8" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+              <line x1="123" y1="104" x2="119" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <line x1="141" y1="104" x2="145" y2="156" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="152" cy="65" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Kabel & Lengan -->
+              <line x1="84" y1="144" x2="${handX}" y2="${handY}" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="150" y1="65" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="5.5" fill="#38bdf8"/>
+              <path d="M 164 106 Q 188 92 196 68" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="197,62 191,70 199,72" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymCablePushdown: {
+        labelStart: 'Siku Terkunci 90° di Sisi Rusuk',
+        labelPeak: 'Tekan Tali ke Bawah Lurus',
+        render(t) {
+          const handX = 148 + t * 10;
+          const handY = 82 + t * 38;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="192" y="24" width="20" height="134" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="190" cy="36" r="5" fill="#38bdf8"/>
+              <circle cx="124" cy="42" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="124" y1="54" x2="122" y2="106" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+              <line x1="122" y1="106" x2="122" y2="156" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+              <ellipse cx="118" cy="74" rx="5" ry="12" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Kabel & Lengan -->
+              <line x1="190" y1="36" x2="${handX}" y2="${handY}" stroke="#94a3b8" stroke-width="2"/>
+              <polyline points="124,60 126,88 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="${handX}" cy="${handY}" r="5.5" fill="#38bdf8"/>
+              <line x1="172" y1="84" x2="172" y2="122" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="172,128 167,119 177,119" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymOverheadCableTricep: {
+        labelStart: 'Tekuk Siku di Belakang Kepala',
+        labelPeak: 'Luruskan Tali ke Depan-Atas',
+        render(t) {
+          const handX = 136 + t * 38;
+          const handY = 58 - t * 14;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="64" y="26" width="20" height="132" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="86" cy="76" r="5" fill="#38bdf8"/>
+              <circle cx="144" cy="54" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="142" y1="66" x2="136" y2="112" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+              <polyline points="136,112 154,156" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round"/>
+              <polyline points="136,112 118,156" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round"/>
+              <ellipse cx="136" cy="56" rx="11" ry="5" transform="rotate(-25 136 56)" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="86" y1="76" x2="${handX}" y2="${handY}" stroke="#94a3b8" stroke-width="2"/>
+              <polyline points="142,68 148,46 ${handX},${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="${handX}" cy="${handY}" r="5.5" fill="#38bdf8"/>
+              <line x1="142" y1="30" x2="178" y2="30" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="184,30 175,25 175,35" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymHackSquat: {
+        labelStart: 'Turun Dalam di Bantalan Hack Squat',
+        labelPeak: 'Dorong Platform Naik Kuat',
+        render(t) {
+          const shiftX = t * 22;
+          const shiftY = t * 26;
+          const hipX = 114 + shiftX;
+          const hipY = 116 - shiftY;
+          const headX = 96 + shiftX;
+          const headY = 74 - shiftY;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Rel Miring 45° & Platform Kaki -->
+              <line x1="74" y1="138" x2="148" y2="42" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+              <line x1="156" y1="152" x2="196" y2="114" stroke="#64748b" stroke-width="7" stroke-linecap="round"/>
+              <!-- Carriage Bantalan -->
+              <line x1="${headX - 8}" y1="${headY + 4}" x2="${hipX - 8}" y2="${hipY + 4}" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+              <!-- Tubuh -->
+              <circle cx="${headX}" cy="${headY}" r="9" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="${headX + 4}" y1="${headY + 10}" x2="${hipX}" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="${hipX},${hipY} 152,110 174,134" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="${(hipX + 152) / 2}" cy="${(hipY + 110) / 2 - 4}" rx="15" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="136" y1="84" x2="164" y2="48" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="168,43 158,47 166,53" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymLegPress: {
+        labelStart: 'Lutut Menekuk 90° (Beban Turun)',
+        labelPeak: 'Dorong Platform 45° ke Atas',
+        render(t) {
+          const plateX = 148 + t * 28;
+          const plateY = 92 - t * 28;
+          const kneeX = 128 + t * 14;
+          const kneeY = 104 - t * 14;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Kursi & Sandaran Leg Press -->
+              <line x1="76" y1="86" x2="96" y2="128" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <rect x="94" y="126" width="38" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="112" y1="133" x2="112" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <!-- Rel 45° -->
+              <line x1="136" y1="118" x2="206" y2="48" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+              <!-- Tubuh -->
+              <circle cx="92" cy="92" r="9" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="98" y1="102" x2="114" y2="122" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Kaki Mendorong Platform -->
+              <polyline points="114,122 ${kneeX},${kneeY} ${plateX},${plateY}" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="${(114 + kneeX) / 2}" cy="${(122 + kneeY) / 2 - 4}" rx="13" ry="6" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Platform Beban -->
+              <line x1="${plateX - 12}" y1="${plateY - 12}" x2="${plateX + 12}" y2="${plateY + 12}" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
+              <line x1="152" y1="62" x2="180" y2="34" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="185,29 175,33 181,39" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymSeatedLegCurl: {
+        labelStart: 'Kaki Lurus di Depan Bantalan',
+        labelPeak: 'Tekuk Tumit ke Bawah-Belakang',
+        render(t) {
+          const angle = (0 + t * 88) * (Math.PI / 180);
+          const kneeX = 148;
+          const kneeY = 112;
+          const len = 42;
+          const ankleX = kneeX + Math.cos(angle) * len;
+          const ankleY = kneeY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <line x1="94" y1="64" x2="104" y2="116" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <rect x="102" y="114" width="46" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="120" y1="121" x2="120" y2="156" stroke="#475569" stroke-width="3.5"/>
+              <circle cx="104" cy="68" r="9" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="108" y1="78" x2="114" y2="112" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <line x1="114" y1="112" x2="${kneeX}" y2="${kneeY}" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round"/>
+              <!-- Bantalan Pengunci Paha Atas -->
+              <circle cx="138" cy="102" r="6" fill="#64748b"/>
+              <!-- Highlight Paha Belakang -->
+              <ellipse cx="132" cy="118" rx="14" ry="5" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Betis & Bantalan Rol -->
+              <line x1="${kneeX}" y1="${kneeY}" x2="${ankleX}" y2="${ankleY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+              <circle cx="${ankleX}" cy="${ankleY}" r="6.5" fill="#38bdf8"/>
+              <path d="M 192 116 A 42 42 0 0 1 154 154" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="148,154 157,150 156,158" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymLegExtension: {
+        labelStart: 'Lutut Menekuk 90° di Bawah',
+        labelPeak: 'Luruskan Kaki ke Depan Atas',
+        render(t) {
+          const angle = (90 - t * 86) * (Math.PI / 180);
+          const kneeX = 148;
+          const kneeY = 112;
+          const len = 42;
+          const ankleX = kneeX + Math.cos(angle) * len;
+          const ankleY = kneeY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <line x1="94" y1="64" x2="104" y2="116" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <rect x="102" y="114" width="46" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="120" y1="121" x2="120" y2="156" stroke="#475569" stroke-width="3.5"/>
+              <circle cx="104" cy="68" r="9" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="108" y1="78" x2="114" y2="112" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <line x1="114" y1="112" x2="${kneeX}" y2="${kneeY}" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round"/>
+              <!-- Highlight Paha Depan -->
+              <ellipse cx="132" cy="105" rx="14" ry="5.5" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Betis & Bantalan Rol -->
+              <line x1="${kneeX}" y1="${kneeY}" x2="${ankleX}" y2="${ankleY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+              <circle cx="${ankleX}" cy="${ankleY}" r="6.5" fill="#38bdf8"/>
+              <path d="M 156 154 A 42 42 0 0 0 192 116" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="192,110 188,119 196,118" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymCableCrunch: {
+        labelStart: 'Berlutut Tegak Pegang Tali di Pelipis',
+        labelPeak: 'Gulung Rusuk ke Pusar',
+        render(t) {
+          const headX = 128 + t * 22;
+          const headY = 66 + t * 32;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="192" y="24" width="20" height="130" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="190" cy="34" r="5" fill="#38bdf8"/>
+              <!-- Berlutut -->
+              <polyline points="88,152 122,152 122,114" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M 122 114 Q 124 88 ${headX} ${headY + 10}" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="${headX}" cy="${headY}" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <ellipse cx="132" cy="96" rx="7" ry="13" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Kabel ke Tangan di Samping Kepala -->
+              <line x1="190" y1="34" x2="${headX + 6}" y2="${headY + 4}" stroke="#94a3b8" stroke-width="2"/>
+              <circle cx="${headX + 6}" cy="${headY + 4}" r="5" fill="#38bdf8"/>
+              <path d="M 146 66 Q 162 84 166 108" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="166,114 161,105 170,105" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymIsoRowMachine: {
+        labelStart: 'Dada di Bantalan — Lengan Lurus',
+        labelPeak: 'Tarik Handle ke Pinggang & Remas Belikat',
+        render(t) {
+          const handX = 166 - t * 44;
+          const elbowX = 138 - t * 44;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Kursi & Bantalan Dada Iso-Lateral Row -->
+              <rect x="86" y="122" width="40" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="106" y1="129" x2="106" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <line x1="138" y1="74" x2="138" y2="154" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+              <rect x="132" y="72" width="9" height="36" rx="4" fill="#64748b"/>
+              <!-- Tubuh -->
+              <circle cx="122" cy="58" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="120" y1="69" x2="108" y2="118" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="108,118 144,118 152,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="108" cy="92" rx="7" ry="15" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Mesin & Tarikan -->
+              <line x1="184" y1="42" x2="${handX}" y2="92" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="184" cy="42" r="5" fill="#38bdf8"/>
+              <polyline points="116,78 ${elbowX},92 ${handX},92" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="${handX}" cy="92" r="5.5" fill="#38bdf8"/>
+              <line x1="168" y1="112" x2="124" y2="112" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="118,112 127,107 127,117" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymPecDeck: {
+        labelStart: 'Lengan Mesin Terbuka Sejajar Dada',
+        labelPeak: 'Satukan Lengan di Tengah Dada',
+        render(t) {
+          const handX = 118 + t * 44;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <line x1="96" y1="54" x2="104" y2="122" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <rect x="102" y="120" width="42" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="118" y1="127" x2="118" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <circle cx="106" cy="64" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="108" y1="75" x2="114" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="114,116 148,116 156,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="118" cy="84" rx="11" ry="7" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Pec Deck -->
+              <line x1="112" y1="84" x2="${handX}" y2="84" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="${handX}" y1="62" x2="${handX}" y2="104" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+              <line x1="122" y1="56" x2="164" y2="56" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="170,56 161,51 161,61" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymReversePecDeck: {
+        labelStart: 'Duduk Menghadap Bantalan — Lengan di Depan',
+        labelPeak: 'Sapukan Lengan ke Samping-Belakang',
+        render(t) {
+          const handX = 166 - t * 48;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Menghadap Sandaran Mesin -->
+              <rect x="92" y="120" width="42" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="112" y1="127" x2="112" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <line x1="142" y1="68" x2="142" y2="154" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+              <rect x="136" y="70" width="8" height="36" rx="4" fill="#64748b"/>
+              <circle cx="126" cy="60" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="122" y1="71" x2="114" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="114,116 146,116 154,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Bahu Belakang -->
+              <circle cx="116" cy="78" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="118" y1="78" x2="${handX}" y2="78" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="${handX}" y1="62" x2="${handX}" y2="96" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+              <line x1="168" y1="54" x2="122" y2="54" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="116,54 125,49 125,59" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymShoulderPressMachine: {
+        labelStart: 'Handle Sejajar Bahu / Telinga',
+        labelPeak: 'Dorong Vertikal ke Atas Kepala',
+        render(t) {
+          const handY = 64 - t * 34;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <line x1="96" y1="52" x2="104" y2="122" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <rect x="102" y="120" width="42" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="118" y1="127" x2="118" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <circle cx="110" cy="62" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="110" y1="73" x2="114" y2="116" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="114,116 148,116 156,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="114" cy="76" r="8" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Tuas Shoulder Press Machine -->
+              <line x1="84" y1="42" x2="128" y2="${handY}" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+              <polyline points="114,76 124,${handY + 12} 128,${handY}" fill="none" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="128" cy="${handY}" r="5.5" fill="#38bdf8"/>
+              <line x1="152" y1="68" x2="152" y2="28" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="152,22 147,31 157,31" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymPreacherCurl: {
+        labelStart: 'Lengan Atas Rapat di Bantalan Miring',
+        labelPeak: 'Tekuk Siku Angkat Handle ke Atas',
+        render(t) {
+          const angle = (50 - t * 115) * (Math.PI / 180);
+          const elX = 148;
+          const elY = 98;
+          const len = 34;
+          const handX = elX + Math.cos(angle) * len;
+          const handY = elY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Kursi & Bantalan Preacher Curl -->
+              <rect x="82" y="122" width="38" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="100" y1="129" x2="100" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <line x1="132" y1="74" x2="154" y2="104" stroke="#64748b" stroke-width="9" stroke-linecap="round"/>
+              <line x1="142" y1="90" x2="142" y2="154" stroke="#475569" stroke-width="4"/>
+              <circle cx="114" cy="60" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="112" y1="71" x2="102" y2="118" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="102,118 134,118 140,153" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="136" cy="84" rx="10" ry="5" transform="rotate(52 136 84)" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Lengan Atas di Pad + Lengan Bawah Bergerak -->
+              <line x1="124" y1="72" x2="${elX}" y2="${elY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="${elX}" y1="${elY}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="6" fill="#38bdf8"/>
+              <path d="M 174 122 A 34 34 0 0 0 166 66" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="162,61 163,70 171,66" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymCableCurl: {
+        labelStart: 'Katrol Bawah — Lengan Lurus',
+        labelPeak: 'Tarik Tali ke Bahu (Siku Diam)',
+        render(t) {
+          const angle = (80 - t * 125) * (Math.PI / 180);
+          const elX = 126;
+          const elY = 92;
+          const len = 34;
+          const handX = elX + Math.cos(angle) * len;
+          const handY = elY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="158" x2="260" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="192" y="24" width="20" height="134" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <circle cx="190" cy="144" r="5" fill="#38bdf8"/>
+              <circle cx="122" cy="40" r="10" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="122" y1="52" x2="122" y2="106" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+              <line x1="122" y1="106" x2="122" y2="156" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+              <ellipse cx="128" cy="76" rx="5.5" ry="12" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="190" y1="144" x2="${handX}" y2="${handY}" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="122" y1="58" x2="${elX}" y2="${elY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="${elX}" y1="${elY}" x2="${handX}" y2="${handY}" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="${handX}" cy="${handY}" r="5.5" fill="#38bdf8"/>
+            </svg>
+          `;
+        }
+      },
+      gymLyingLegCurl: {
+        labelStart: 'Tengkurap di Bangku Mesin — Kaki Lurus',
+        labelPeak: 'Tekuk Rol ke Arah Bokong',
+        render(t) {
+          const angle = (0 - t * 95) * (Math.PI / 180);
+          const kneeX = 166;
+          const kneeY = 114;
+          const len = 44;
+          const ankleX = kneeX + Math.cos(angle) * len;
+          const ankleY = kneeY + Math.sin(angle) * len;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Bangku Mesin Lying Leg Curl -->
+              <rect x="64" y="120" width="106" height="8" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="80" y1="128" x2="80" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <line x1="154" y1="128" x2="154" y2="154" stroke="#475569" stroke-width="3.5"/>
+              <circle cx="76" cy="108" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="87" y1="114" x2="${kneeX}" y2="${kneeY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <ellipse cx="144" cy="108" rx="17" ry="5.5" fill="#f43f5e" class="muscle-glow"/>
+              <line x1="${kneeX}" y1="${kneeY}" x2="${ankleX}" y2="${ankleY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+              <circle cx="${ankleX}" cy="${ankleY}" r="6.5" fill="#38bdf8"/>
+              <path d="M 212 110 A 44 44 0 0 0 172 68" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="167,67 175,64 174,72" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymHipThrustMachine: {
+        labelStart: 'Sabuk Terkunci — Pinggul Turun',
+        labelPeak: 'Dorong Pinggul Lurus & Remas Bokong',
+        render(t) {
+          const hipY = 128 - t * 34;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="154" x2="260" y2="154" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Sandaran Mesin & Platform Kaki -->
+              <rect x="74" y="92" width="22" height="10" rx="4" fill="#64748b"/>
+              <line x1="84" y1="102" x2="84" y2="154" stroke="#475569" stroke-width="4"/>
+              <line x1="186" y1="152" x2="214" y2="124" stroke="#64748b" stroke-width="7" stroke-linecap="round"/>
+              <!-- Tubuh -->
+              <circle cx="84" cy="80" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="90" y1="94" x2="144" y2="${hipY}" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="144,${hipY} 182,96 200,138" fill="none" stroke="#94a3b8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <ellipse cx="144" cy="${hipY + 5}" rx="13" ry="8" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Sabuk Mesin Hip Thrust -->
+              <rect x="136" y="${hipY - 9}" width="16" height="16" rx="4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <line x1="144" y1="132" x2="144" y2="76" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="144,70 139,79 149,79" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymSeatedCalfMachine: {
+        labelStart: 'Tumit Turun Regangan Soleus',
+        labelPeak: 'Jinjit Tinggi di Bawah Bantalan Lutut',
+        render(t) {
+          const liftY = t * 14;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Kursi & Pijakan Seated Calf Machine -->
+              <rect x="84" y="114" width="42" height="7" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <line x1="104" y1="121" x2="104" y2="156" stroke="#475569" stroke-width="3.5"/>
+              <rect x="148" y="144" width="24" height="12" rx="2" fill="#475569"/>
+              <circle cx="104" cy="66" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="104" y1="77" x2="104" y2="112" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <!-- Paha & Betis Bergerak -->
+              <line x1="104" y1="112" x2="154" y2="${110 - liftY}" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round"/>
+              <line x1="154" y1="${110 - liftY}" x2="154" y2="${142 - liftY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+              <ellipse cx="148" cy="${128 - liftY}" rx="5.5" ry="11" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Bantalan Lutut Mesin -->
+              <rect x="144" y="${96 - liftY}" width="20" height="9" rx="4" fill="#38bdf8"/>
+              <line x1="184" y1="142" x2="184" y2="108" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="184,102 179,111 189,111" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
+      },
+      gymCaptainsChair: {
+        labelStart: 'Bertumpu di Captain\'s Chair — Kaki Turun',
+        labelPeak: 'Angkat Kaki & Panggul Sejajar Pinggul',
+        render(t) {
+          const footX = 136 + t * 44;
+          const footY = 136 - t * 44;
+          return `
+            <svg viewBox="0 0 280 175" class="w-full h-full">
+              <line x1="20" y1="156" x2="260" y2="156" stroke="#334155" stroke-width="2" stroke-dasharray="4 4"/>
+              <!-- Rangka Captain's Chair -->
+              <line x1="104" y1="42" x2="104" y2="156" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+              <line x1="104" y1="74" x2="146" y2="74" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="122" cy="44" r="9.5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="118" y1="55" x2="118" y2="96" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <polyline points="118,58 122,74 144,74" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Highlight Lower Abs -->
+              <ellipse cx="124" cy="90" rx="6" ry="12" fill="#f43f5e" class="muscle-glow"/>
+              <!-- Kaki Terangkat -->
+              <line x1="118" y1="96" x2="${footX}" y2="${footY}" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M 142 138 A 42 42 0 0 0 182 96" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="3 3"/>
+              <polygon points="182,90 177,99 186,99" fill="#2dd4bf"/>
+            </svg>
+          `;
+        }
       }
     };
-
-    // =========================================================================
-    // 2. STATE APLIKASI & LOCALSTORAGE PERSISTENCE
-    // =========================================================================
-    const STORAGE_KEY = 'dumbbellfit_tracker_state_v2';
-
-    // Deteksi hari ini (0 = Minggu, 1 = Senin, ..., 6 = Sabtu)
-    function getTodayDayId() {
-      const map = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
-      return map[new Date().getDay()] || 'senin';
-    }
-
-    const defaultState = {
-      selectedDayId: getTodayDayId(),
-      activeView: 'workout', // 'workout' | 'summary'
-      mode: 'noBench', // 'noBench' | 'withBench' | 'gym'
-      muscleFilter: 'all', // 'all' | 'Otot Besar' | 'Otot Kecil'
-      completed: {}, // { 'sen-1': true, 'kam-rest': true }
-      weightsByMode: {
-        noBench: {},
-        withBench: {},
-        gym: {}
-      }
-    };
-
-    let appState = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('dumbbellfit_tracker_state_v1');
-        if (!raw) return {
-          ...defaultState,
-          weightsByMode: { noBench: {}, withBench: {}, gym: {} }
-        };
-        const parsed = JSON.parse(raw);
-        const validModes = ['noBench', 'withBench', 'gym'];
-        const safeMode = validModes.includes(parsed.mode) ? parsed.mode : 'noBench';
-
-        // Migrasi otomatis jika sebelumnya memakai struktur weights tunggal
-        const legacyWeights = parsed.weights && typeof parsed.weights === 'object' ? parsed.weights : {};
-        const mergedWeightsByMode = {
-          noBench: { ...legacyWeights, ...(parsed.weightsByMode?.noBench || {}) },
-          withBench: { ...legacyWeights, ...(parsed.weightsByMode?.withBench || {}) },
-          gym: { ...(parsed.weightsByMode?.gym || {}) }
-        };
-
-        return {
-          ...defaultState,
-          ...parsed,
-          mode: safeMode,
-          selectedDayId: parsed.selectedDayId || getTodayDayId(),
-          completed: parsed.completed || {},
-          weightsByMode: mergedWeightsByMode
-        };
-      } catch (e) {
-        return {
-          ...defaultState,
-          weightsByMode: { noBench: {}, withBench: {}, gym: {} }
-        };
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn('Gagal menyimpan ke localStorage:', e);
-      }
-    }
-
-    function getModeVariant(ex) {
-      return ex[appState.mode] || ex.noBench || ex.withBench;
-    }
-
-    function getModeBadgeText() {
-      if (appState.mode === 'noBench') return '🏠 Tanpa Bench (Rumah)';
-      if (appState.mode === 'withBench') return '🪑 Dumbbell + Bench';
-      return '🏋️ Mode Gym (Lengkap)';
-    }
-
-    function getExerciseWeight(itemId) {
-      return appState.weightsByMode?.[appState.mode]?.[itemId] || '';
-    }
-
-    // =========================================================================
-    // 3. BUILT-IN REST TIMER (WEB AUDIO API + VIBRATION)
-    // =========================================================================
-    let timerInterval = null;
-    let timerRemaining = 0;
-    let timerPaused = false;
-
-    function playBeepAlert() {
-      try {
-        if (navigator.vibrate) {
-          navigator.vibrate([250, 120, 250, 120, 400]);
-        }
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const notes = [880, 1046.5, 1318.5]; // Nada A5 - C6 - E6
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
-          gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.3);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.14);
-          osc.stop(ctx.currentTime + idx * 0.14 + 0.32);
-        });
-      } catch (err) {
-        // Abaikan jika browser memblokir audio otomatis
-      }
-    }
-
-    function formatSeconds(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    function startTimer(seconds) {
-      clearInterval(timerInterval);
-      timerRemaining = seconds;
-      timerPaused = false;
-
-      const bar = document.getElementById('floatingTimerBar');
-      const pauseBtn = document.getElementById('timerPauseBtn');
-      bar.classList.remove('hidden');
-      pauseBtn.textContent = 'Jeda';
-      updateTimerDisplay();
-
-      timerInterval = setInterval(() => {
-        if (!timerPaused) {
-          timerRemaining -= 1;
-          updateTimerDisplay();
-          if (timerRemaining <= 0) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            playBeepAlert();
-            showToast('Waktu istirahat selesai! Lanjut set berikutnya 💪');
-            setTimeout(() => {
-              if (timerRemaining <= 0) {
-                bar.classList.add('hidden');
-              }
-            }, 2500);
-          }
-        }
-      }, 1000);
-    }
-
-    function updateTimerDisplay() {
-      const el = document.getElementById('timerDisplay');
-      if (el) {
-        el.textContent = timerRemaining > 0 ? formatSeconds(timerRemaining) : 'SELESAI!';
-      }
-    }
-
-    function togglePauseTimer() {
-      timerPaused = !timerPaused;
-      const pauseBtn = document.getElementById('timerPauseBtn');
-      pauseBtn.textContent = timerPaused ? 'Lanjut' : 'Jeda';
-    }
-
-    function addTimerSeconds(sec) {
-      timerRemaining += sec;
-      updateTimerDisplay();
-    }
-
-    function stopTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      timerRemaining = 0;
-      document.getElementById('floatingTimerBar').classList.add('hidden');
-    }
-
-    // =========================================================================
-    // 4. HELPER PERHITUNGAN PROGRES & INTERAKSI
-    // =========================================================================
-    function getDayStats(dayObj) {
-      if (dayObj.isRest) {
-        const done = !!appState.completed[dayObj.restItem.id];
-        return { total: 1, done: done ? 1 : 0, percent: done ? 100 : 0 };
-      }
-      const total = dayObj.exercises.length;
-      const done = dayObj.exercises.filter(ex => !!appState.completed[ex.id]).length;
-      const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-      return { total, done, percent };
-    }
-
-    function getWeeklyStats() {
-      let totalItems = 0;
-      let doneItems = 0;
-      let bigMuscleSetsTotal = 0;
-      let smallMuscleSetsTotal = 0;
-      let bigMuscleSetsDone = 0;
-      let smallMuscleSetsDone = 0;
-
-      SCHEDULE_DATA.forEach(day => {
-        if (day.isRest) {
-          totalItems += 1;
-          if (appState.completed[day.restItem.id]) doneItems += 1;
-        } else {
-          day.exercises.forEach(ex => {
-            totalItems += 1;
-            const isDone = !!appState.completed[ex.id];
-            if (isDone) doneItems += 1;
-
-            if (ex.category === 'Otot Besar') {
-              bigMuscleSetsTotal += ex.sets;
-              if (isDone) bigMuscleSetsDone += ex.sets;
-            } else {
-              smallMuscleSetsTotal += ex.sets;
-              if (isDone) smallMuscleSetsDone += ex.sets;
-            }
-          });
-        }
-      });
-
-      const percent = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
-      return {
-        totalItems,
-        doneItems,
-        percent,
-        bigMuscleSetsTotal,
-        smallMuscleSetsTotal,
-        bigMuscleSetsDone,
-        smallMuscleSetsDone
-      };
-    }
-
-    let toastTimeout = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toastNotification');
-      const text = document.getElementById('toastMessage');
-      text.textContent = msg;
-      toast.classList.remove('opacity-0');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    function toggleExerciseDone(itemId) {
-      appState.completed[itemId] = !appState.completed[itemId];
-      saveState();
-      renderAll();
-      if (appState.completed[itemId]) {
-        showToast('Mantap! Gerakan ditandai selesai ✔');
-      }
-    }
-
-    function updateExerciseWeight(itemId, value) {
-      if (!appState.weightsByMode[appState.mode]) {
-        appState.weightsByMode[appState.mode] = {};
-      }
-      appState.weightsByMode[appState.mode][itemId] = value;
-      saveState();
-    }
-
-    function selectDay(dayId) {
-      appState.selectedDayId = dayId;
-      appState.activeView = 'workout';
-      saveState();
-      renderAll();
-    }
-
-    function setMuscleFilter(filterVal) {
-      appState.muscleFilter = filterVal;
-      saveState();
-      renderAll();
-    }
-
-    function setWorkoutMode(newMode) {
-      const validModes = ['noBench', 'withBench', 'gym'];
-      if (!validModes.includes(newMode) || appState.mode === newMode) return;
-      appState.mode = newMode;
-      saveState();
-      renderAll();
-      showToast(`Mode aktif: ${getModeBadgeText()}`);
-    }
-
-    function switchMainView(viewName) {
-      appState.activeView = viewName;
-      saveState();
-      renderAll();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // Modal Handlers
-    function openQuickTimerModal() {
-      const modal = document.getElementById('quickTimerModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeQuickTimerModal(e) {
-      if (!e || e.target.id === 'quickTimerModal') {
-        const modal = document.getElementById('quickTimerModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function openResetModal() {
-      const modal = document.getElementById('resetConfirmModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeResetModal(e) {
-      if (!e || e.target.id === 'resetConfirmModal') {
-        const modal = document.getElementById('resetConfirmModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function confirmResetWeeklyChecklist() {
-      appState.completed = {};
-      saveState();
-      closeResetModal();
-      renderAll();
-      showToast('Ceklist minggu ini berhasil direset! Beban (kg) tetap tersimpan.');
-    }
-
-    // =========================================================================
-    // 4B. MODAL ILUSTRASI BIOMEKANIK & PANDUAN EKSEKUSI GERAKAN
-    // =========================================================================
-    let guideAnimFrameId = null;
-    let guideAnimPlaying = true;
-    let guideAnimStartTime = 0;
-    let activeGuideSceneKey = 'benchPress';
-
-    function renderGuideSvgFrame(t) {
-      const stage = document.getElementById('guideSvgStage');
-      const scene = BIOMECHANICS_SCENES[activeGuideSceneKey] || BIOMECHANICS_SCENES.benchPress;
-      if (stage) {
-        stage.innerHTML = scene.render(t);
-      }
-    }
-
-    function startGuideAnimationLoop() {
-      stopGuideAnimationLoop();
-      guideAnimPlaying = true;
-      guideAnimStartTime = performance.now();
-      updateGuideControlButtons(null);
-
-      function tick(now) {
-        if (!guideAnimPlaying) return;
-        const elapsed = (now - guideAnimStartTime) / 1000;
-        // Siklus 2.6 detik bolak-balik mulus (0 -> 1 -> 0)
-        const t = 0.5 - 0.5 * Math.cos((elapsed * Math.PI * 2) / 2.6);
-        renderGuideSvgFrame(t);
-        guideAnimFrameId = requestAnimationFrame(tick);
-      }
-      guideAnimFrameId = requestAnimationFrame(tick);
-    }
-
-    function stopGuideAnimationLoop() {
-      if (guideAnimFrameId) {
-        cancelAnimationFrame(guideAnimFrameId);
-        guideAnimFrameId = null;
-      }
-    }
-
-    function updateGuideControlButtons(staticPhase) {
-      const toggleBtn = document.getElementById('guideToggleAnimBtn');
-      const iconEl = document.getElementById('guideAnimIcon');
-      const textEl = document.getElementById('guideAnimText');
-      const startBtn = document.getElementById('guidePoseStartBtn');
-      const peakBtn = document.getElementById('guidePosePeakBtn');
-      const phaseLabel = document.getElementById('guidePosePhaseLabel');
-      const scene = BIOMECHANICS_SCENES[activeGuideSceneKey] || BIOMECHANICS_SCENES.benchPress;
-
-      if (guideAnimPlaying) {
-        toggleBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow';
-        iconEl.textContent = '⏸';
-        textEl.textContent = 'Jeda';
-        startBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700';
-        peakBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 font-semibold text-xs border border-slate-700';
-        phaseLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span><span>Simulasi Gerakan Aktif</span>`;
-      } else {
-        toggleBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-teal-300 font-bold text-xs flex items-center justify-center gap-1.5 border border-teal-500/40';
-        iconEl.textContent = '▶';
-        textEl.textContent = 'Putar';
-        if (staticPhase === 0) {
-          startBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-sky-500 text-navy-950 font-bold text-xs shadow';
-          peakBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 text-slate-300 font-semibold text-xs border border-slate-700';
-          phaseLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span><span>${scene.labelStart}</span>`;
-        } else {
-          peakBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-sky-500 text-navy-950 font-bold text-xs shadow';
-          startBtn.className = 'tap-scale py-2 px-2.5 rounded-xl bg-navy-800 text-slate-300 font-semibold text-xs border border-slate-700';
-          phaseLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span><span>${scene.labelPeak}</span>`;
-        }
-      }
-    }
-
-    function toggleGuideAnimation() {
-      if (guideAnimPlaying) {
-        guideAnimPlaying = false;
-        stopGuideAnimationLoop();
-        renderGuideSvgFrame(1);
-        updateGuideControlButtons(1);
-      } else {
-        startGuideAnimationLoop();
-      }
-    }
-
-    function setGuideStaticPhase(phaseVal) {
-      guideAnimPlaying = false;
-      stopGuideAnimationLoop();
-      renderGuideSvgFrame(phaseVal);
-      updateGuideControlButtons(phaseVal);
-    }
-
-    function openExerciseGuide(exId) {
-      let foundEx = null;
-      for (const day of SCHEDULE_DATA) {
-        if (!day.exercises) continue;
-        const match = day.exercises.find(item => item.id === exId);
-        if (match) {
-          foundEx = match;
-          break;
-        }
-      }
-      if (!foundEx) return;
-
+// ... existing code ...
+      const scene = BIOMECHANICS_SCENES[ex.animType] || BIOMECHANICS_SCENES.benchPress;
+// ... existing code ...
       const variant = getModeVariant(foundEx);
       const isBig = foundEx.category === 'Otot Besar';
-      activeGuideSceneKey = foundEx.animType || 'benchPress';
+      const resolvedAnimType = variant.animType || foundEx.animType || 'benchPress';
+      const resolvedReps = variant.reps || foundEx.reps;
+      activeGuideSceneKey = resolvedAnimType;
 
       document.getElementById('guideModalBadges').innerHTML = `
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
@@ -2639,503 +1880,26 @@
       `;
 
       document.getElementById('guideModalTitle').textContent = variant.name;
-      document.getElementById('guideModalProp').textContent = `📍 Posisi / Alat: ${variant.prop} • ${foundEx.sets} Set × ${foundEx.reps}`;
+      document.getElementById('guideModalProp').textContent = `📍 Posisi / Alat: ${variant.prop} • ${foundEx.sets} Set × ${resolvedReps}`;
       document.getElementById('guideStepSetup').textContent = variant.setup || variant.tip;
       document.getElementById('guideStepExec').textContent = variant.exec || variant.tip;
       document.getElementById('guideStepFocus').textContent = `Target utama: ${foundEx.muscle}. ${variant.tip}`;
       document.getElementById('guideStepAvoid').textContent = variant.avoid || 'Hindari mengayunkan badan atau mengorbankan postur punggung demi menambah beban.';
-
-      const modal = document.getElementById('exerciseGuideModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.getElementById('guideModalBody').scrollTop = 0;
-
-      startGuideAnimationLoop();
-    }
-
-    function closeExerciseGuideModal(e) {
-      if (!e || e.target.id === 'exerciseGuideModal') {
-        stopGuideAnimationLoop();
-        const modal = document.getElementById('exerciseGuideModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    // =========================================================================
-    // 5. RENDERING UI (NAVIGASI HARI, KARTU GERAKAN, & REKAP MINGGUAN)
-    // =========================================================================
-    function renderHeader() {
-      // Update 3 Mode Switcher Buttons
-      const modeConfigs = [
-        { id: 'noBench', activeClass: 'bg-teal-500 text-navy-950 shadow-sm' },
-        { id: 'withBench', activeClass: 'bg-sky-400 text-navy-950 shadow-sm' },
-        { id: 'gym', activeClass: 'bg-amber-400 text-navy-950 shadow-sm' }
-      ];
-      modeConfigs.forEach(cfg => {
-        const btn = document.getElementById(`modeBtn-${cfg.id}`);
-        if (!btn) return;
-        if (appState.mode === cfg.id) {
-          btn.className = `tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${cfg.activeClass}`;
-        } else {
-          btn.className = 'tap-scale px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-400 hover:text-slate-200';
-        }
-      });
-
-      // Update Progres Mingguan
-      const weekly = getWeeklyStats();
-      document.getElementById('weeklyProgressText').textContent = `${weekly.percent}% (${weekly.doneItems}/${weekly.totalItems})`;
-      document.getElementById('weeklyProgressBar').style.width = `${weekly.percent}%`;
-
-      // Render Tab Hari Horizontal
-      const container = document.getElementById('dayTabsContainer');
-      const todayId = getTodayDayId();
-
-      container.innerHTML = SCHEDULE_DATA.map(day => {
-        const isSelected = day.dayId === appState.selectedDayId && appState.activeView === 'workout';
-        const stats = getDayStats(day);
-        const isDayComplete = stats.percent === 100;
-        const isToday = day.dayId === todayId;
-
-        let baseClasses = 'tap-scale w-full min-w-0 px-1 py-1.5 sm:py-2 rounded-xl border text-center relative transition-all flex flex-col items-center justify-center ';
-        if (isSelected) {
-          baseClasses += day.isRest
-            ? 'bg-amber-500/20 border-amber-400 text-white shadow-md shadow-amber-500/10'
-            : 'bg-teal-500/20 border-teal-400 text-white shadow-md shadow-teal-500/10';
-        } else {
-          baseClasses += 'bg-navy-850/90 border-slate-800 text-slate-400 hover:border-slate-700';
-        }
-
-        // Indikator status kecil di bawah nama hari
-        let indicatorHtml = '';
-        if (isDayComplete) {
-          indicatorHtml = `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">✓</span>`;
-        } else if (day.isRest) {
-          indicatorHtml = `<span class="text-[8px] sm:text-[9px] font-extrabold tracking-tight px-1 py-0.5 rounded bg-amber-500/15 text-amber-400 leading-none">REST</span>`;
-        } else {
-          indicatorHtml = `<span class="font-mono text-[10px] font-semibold ${stats.done > 0 ? 'text-teal-400' : 'text-slate-500'}">${stats.done}/${stats.total}</span>`;
-        }
-
-        return `
-          <button onclick="selectDay('${day.dayId}')" data-day="${day.dayId}" class="${baseClasses}">
-            ${isToday ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-teal-400" title="Hari Ini"></span>' : ''}
-            <span class="block text-[11px] sm:text-xs font-bold leading-tight ${isSelected ? 'text-white' : 'text-slate-300'}">${day.shortDay}</span>
-            <div class="mt-1 flex items-center justify-center h-4">
-              ${indicatorHtml}
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      // Update Active State Bottom Nav
-      const navWorkout = document.getElementById('navWorkoutBtn');
-      const navSummary = document.getElementById('navSummaryBtn');
-      if (appState.activeView === 'workout') {
-        navWorkout.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-400 bg-teal-500/10 border border-teal-500/20';
-        navSummary.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
-      } else {
-        navSummary.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-400 bg-teal-500/10 border border-teal-500/20';
-        navWorkout.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
-      }
-    }
-
-    function renderWorkoutView() {
-      const dayObj = SCHEDULE_DATA.find(d => d.dayId === appState.selectedDayId) || SCHEDULE_DATA[0];
-      const stats = getDayStats(dayObj);
-      const main = document.getElementById('mainContent');
-
-      // Jika Hari Istirahat (Kamis / Minggu)
-      if (dayObj.isRest) {
-        const isRestDone = !!appState.completed[dayObj.restItem.id];
-        main.innerHTML = `
-          <!-- Banner Hari Rest -->
-          <section class="rounded-3xl bg-gradient-to-br from-amber-500/15 via-navy-850 to-navy-850 border border-amber-500/30 p-5 space-y-4">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
-                  <span>🌙</span> Jadwal Pemulihan
-                </span>
-                <h2 class="text-xl font-extrabold text-white">${dayObj.fullDay} — ${dayObj.title}</h2>
-                <p class="text-xs text-slate-300 mt-0.5">${dayObj.subtitle}</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-xl bg-navy-900/80 border border-slate-700/80 font-mono text-xs font-semibold text-amber-300">${dayObj.duration}</span>
-            </div>
-
-            <div class="bg-navy-900/80 rounded-2xl p-4 border border-slate-800 space-y-2.5">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Panduan Pemulihan Hari Ini</h3>
-              <ul class="space-y-2.5">
-                ${dayObj.restItem.tips.map(tip => `
-                  <li class="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
-                    <span class="w-5 h-5 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-bold">✓</span>
-                    <span>${tip}</span>
-                  </li>
-                `).join('')}
-              </ul>
-            </div>
-
-            <button onclick="toggleExerciseDone('${dayObj.restItem.id}')" class="tap-scale w-full py-3.5 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${
-              isRestDone
-                ? 'bg-emerald-500 text-navy-950 shadow-lg shadow-emerald-500/20'
-                : 'bg-amber-400 hover:bg-amber-300 text-navy-950 shadow-lg shadow-amber-500/20'
-            }">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-              <span>${isRestDone ? 'Rest Day Selesai ✔' : dayObj.restItem.checklistLabel}</span>
-            </button>
-          </section>
-        `;
-        return;
-      }
-
-      // Filter gerakan berdasarkan kategori otot
-      const filteredExercises = dayObj.exercises.filter(ex => {
-        if (appState.muscleFilter === 'all') return true;
-        return ex.category === appState.muscleFilter;
-      });
-
-      const bigCount = dayObj.exercises.filter(e => e.category === 'Otot Besar').length;
-      const smallCount = dayObj.exercises.filter(e => e.category === 'Otot Kecil').length;
-
-      main.innerHTML = `
-        <!-- Kartu Ringkasan Sesi Hari Ini -->
-        <section class="rounded-3xl bg-gradient-to-br from-navy-800 to-navy-850 border border-slate-700/80 p-4 shadow-lg">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-bold text-teal-400 uppercase tracking-wider">${dayObj.fullDay}</span>
-                <span class="text-slate-600">•</span>
-                <span class="text-xs font-mono text-slate-400">${dayObj.duration}</span>
-              </div>
-              <h2 class="text-lg font-extrabold text-white leading-snug">${dayObj.title}</h2>
-              <p class="text-xs text-slate-400 mt-0.5">${dayObj.subtitle}</p>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="inline-block font-mono text-sm font-extrabold ${stats.percent === 100 ? 'text-emerald-400' : 'text-teal-400'}">${stats.done}/${stats.total}</span>
-              <span class="block text-[10px] text-slate-400">Gerakan</span>
-            </div>
-          </div>
-
-          <!-- Progress Bar Harian -->
-          <div class="mt-3 w-full h-2 bg-navy-950 rounded-full overflow-hidden">
-            <div class="h-full ${stats.percent === 100 ? 'bg-emerald-400' : 'bg-teal-400'} rounded-full transition-all duration-300" style="width: ${stats.percent}%"></div>
-          </div>
-
-          <!-- Info Ringkas Otot Besar vs Kecil -->
-          <div class="mt-3 pt-3 border-t border-slate-700/60 flex items-center justify-between text-[11px]">
-            <div class="flex items-center gap-3">
-              <span class="inline-flex items-center gap-1.5 text-blue-300 font-semibold">
-                <span class="w-2 h-2 rounded-full bg-blue-400"></span> ${bigCount} Otot Besar
-              </span>
-              <span class="inline-flex items-center gap-1.5 text-purple-300 font-semibold">
-                <span class="w-2 h-2 rounded-full bg-purple-400"></span> ${smallCount} Otot Kecil
-              </span>
-            </div>
-            <span class="text-slate-300 font-semibold">${getModeBadgeText()}</span>
-          </div>
-        </section>
-
-        <!-- Filter Kategori Otot -->
-        <section class="grid grid-cols-3 gap-2" aria-label="Filter Kategori Otot">
-          <button onclick="setMuscleFilter('all')" class="tap-scale py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
-            appState.muscleFilter === 'all'
-              ? 'bg-slate-100 text-navy-950 border-white shadow'
-              : 'bg-navy-850 text-slate-300 border-slate-800 hover:border-slate-700'
-          }">
-            Semua (${dayObj.exercises.length})
-          </button>
-
-          <button onclick="setMuscleFilter('Otot Besar')" class="tap-scale py-2 px-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all ${
-            appState.muscleFilter === 'Otot Besar'
-              ? 'bg-blue-500 text-white border-blue-400 shadow shadow-blue-500/25'
-              : 'bg-blue-500/10 text-blue-300 border-blue-500/30 hover:bg-blue-500/20'
-          }">
-            <span class="w-2 h-2 rounded-full ${appState.muscleFilter === 'Otot Besar' ? 'bg-white' : 'bg-blue-400'}"></span>
-            Otot Besar
-          </button>
-
-          <button onclick="setMuscleFilter('Otot Kecil')" class="tap-scale py-2 px-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all ${
-            appState.muscleFilter === 'Otot Kecil'
-              ? 'bg-purple-500 text-white border-purple-400 shadow shadow-purple-500/25'
-              : 'bg-purple-500/10 text-purple-300 border-purple-500/30 hover:bg-purple-500/20'
-          }">
-            <span class="w-2 h-2 rounded-full ${appState.muscleFilter === 'Otot Kecil' ? 'bg-white' : 'bg-purple-400'}"></span>
-            Otot Kecil
-          </button>
-        </section>
-
-        <!-- Daftar Kartu Gerakan -->
-        <section class="space-y-3">
-          ${filteredExercises.length === 0 ? `
-            <div class="text-center py-8 px-4 rounded-2xl bg-navy-850 border border-slate-800">
-              <p class="text-sm text-slate-400">Tidak ada gerakan pada kategori filter ini.</p>
-            </div>
-          ` : filteredExercises.map((ex, idx) => renderExerciseCard(ex, idx)).join('')}
-        </section>
-      `;
-    }
-
-    function renderExerciseCard(ex, idx) {
-      const variant = getModeVariant(ex);
-      const isDone = !!appState.completed[ex.id];
-      const savedWeight = getExerciseWeight(ex.id);
-      const isBigMuscle = ex.category === 'Otot Besar';
-
-      // Badge warna kategori otot (Biru = Otot Besar, Ungu = Otot Kecil)
-      const badgeClass = isBigMuscle
-        ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
-        : 'bg-purple-500/15 text-purple-300 border-purple-500/30';
-
+// ... existing code ...
       const cardStateClass = isDone
         ? 'bg-emerald-950/25 border-emerald-500/40'
         : 'bg-navy-850 border-slate-800 hover:border-slate-700';
 
-      const scene = BIOMECHANICS_SCENES[ex.animType] || BIOMECHANICS_SCENES.benchPress;
+      const resolvedAnimType = variant.animType || ex.animType || 'benchPress';
+      const resolvedReps = variant.reps || ex.reps;
+      const scene = BIOMECHANICS_SCENES[resolvedAnimType] || BIOMECHANICS_SCENES.benchPress;
       const miniThumbSvg = scene.render(0.75);
-
-      return `
-        <article class="rounded-2xl border p-4 transition-all duration-200 ${cardStateClass}">
-          <!-- Baris Atas: Badge Otot & Tombol Ceklist -->
-          <div class="flex items-start justify-between gap-3">
-            <div class="space-y-1.5 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeClass}">
-                  <span class="w-1.5 h-1.5 rounded-full ${isBigMuscle ? 'bg-blue-400' : 'bg-purple-400'}"></span>
-                  ${ex.category}
-                </span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-                  ${ex.muscle}
-                </span>
-              </div>
-
-              <h3 class="text-[15px] font-bold leading-snug ${isDone ? 'text-emerald-300 line-through decoration-emerald-500/60' : 'text-white'}">
-                ${variant.name}
-              </h3>
-
-              <!-- Posisi / Alat Bantu Rumah -->
-              <p class="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-400">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-                </svg>
-                <span>${variant.prop}</span>
-              </p>
-            </div>
-
-            <!-- Tombol Ceklist Besar Ramah Jempol -->
-            <button onclick="toggleExerciseDone('${ex.id}')" aria-label="Tandai ${variant.name} selesai" class="tap-scale shrink-0 w-12 h-12 rounded-2xl flex flex-col items-center justify-center border transition-all ${
-              isDone
-                ? 'bg-emerald-500 border-emerald-400 text-navy-950 shadow-lg shadow-emerald-500/25'
-                : 'bg-navy-900 border-slate-700 text-slate-400 hover:border-teal-500 hover:text-teal-400'
-            }">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-            </button>
-          </div>
-
-          <!-- Thumbnail Ilustrasi SVG & Tips Eksekusi (Bisa Diketuk untuk Animasi Besar) -->
-          <div onclick="openExerciseGuide('${ex.id}')" role="button" tabindex="0" class="tap-scale cursor-pointer mt-2.5 rounded-xl bg-navy-900/80 hover:bg-navy-900 border border-slate-800 hover:border-sky-500/50 p-2.5 flex items-center gap-3 group">
-            <div class="w-20 h-14 rounded-lg bg-navy-950 border border-slate-800 shrink-0 overflow-hidden flex items-center justify-center">
-              ${miniThumbSvg}
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">
-                💡 ${variant.tip}
-              </p>
-              <span class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-sky-400 group-hover:text-sky-300">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="5 3 19 12 5 21 5 3"/>
-                </svg>
-                <span>Lihat Ilustrasi & Cara Gerak</span>
-              </span>
-            </div>
-          </div>
-
+// ... existing code ...
           <!-- Grid Parameter Latihan: Set, Repetisi, Beban (kg), & Tombol Timer -->
           <div class="mt-3 pt-3 border-t border-slate-800/90 grid grid-cols-12 gap-2 items-center">
             <!-- Set x Reps -->
             <div class="col-span-5 bg-navy-900 rounded-xl px-2.5 py-2 border border-slate-800">
               <span class="block text-[10px] text-slate-400 font-medium">Target Set & Rep</span>
-              <span class="font-mono text-xs font-bold text-white">${ex.sets} Set × ${ex.reps}</span>
+              <span class="font-mono text-xs font-bold text-white">${ex.sets} Set × ${resolvedReps}</span>
             </div>
-
-            <!-- Input Beban (kg) -->
-            <div class="col-span-4 bg-navy-900 rounded-xl px-2.5 py-1.5 border border-slate-800 focus-within:border-teal-500">
-              <label for="weight-${ex.id}" class="block text-[10px] text-slate-400 font-medium">Beban (kg)</label>
-              <div class="flex items-center">
-                <input
-                  id="weight-${ex.id}"
-                  type="number"
-                  inputmode="decimal"
-                  step="0.5"
-                  min="0"
-                  placeholder="0"
-                  value="${savedWeight}"
-                  oninput="updateExerciseWeight('${ex.id}', this.value)"
-                  class="w-full bg-transparent font-mono text-xs font-bold text-teal-300 focus:outline-none placeholder:text-slate-600"
-                />
-                <span class="text-[10px] text-slate-500 font-mono ml-0.5">kg</span>
-              </div>
-            </div>
-
-            <!-- Tombol Mulai Timer Istirahat Sesuai Gerakan -->
-            <button onclick="startTimer(${ex.restSec})" class="tap-scale col-span-3 h-full rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/30 px-2 py-2 flex flex-col items-center justify-center text-teal-300" title="Mulai Timer Istirahat ${ex.restLabel}">
-              <span class="text-[10px] font-semibold leading-none mb-1">Rest</span>
-              <span class="font-mono text-xs font-bold leading-none">${ex.restSec}s</span>
-            </button>
-          </div>
-        </article>
-      `;
-    }
-
-    function renderSummaryView() {
-      const weekly = getWeeklyStats();
-      const main = document.getElementById('mainContent');
-
-      const totalSets = weekly.bigMuscleSetsTotal + weekly.smallMuscleSetsTotal;
-      const bigPercent = totalSets > 0 ? Math.round((weekly.bigMuscleSetsTotal / totalSets) * 100) : 0;
-      const smallPercent = 100 - bigPercent;
-
-      main.innerHTML = `
-        <!-- Kartu Progres Total Minggu Ini -->
-        <section class="rounded-3xl bg-gradient-to-br from-navy-800 to-navy-850 border border-slate-700/80 p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-lg font-extrabold text-white">Rekap Mingguan</h2>
-              <p class="text-xs text-slate-400">Mode aktif: <span class="text-teal-300 font-semibold">${getModeBadgeText()}</span></p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center font-mono text-sm font-extrabold text-teal-400">
-              ${weekly.percent}%
-            </div>
-          </div>
-
-          <div class="w-full h-3 bg-navy-950 rounded-full overflow-hidden">
-            <div class="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-300" style="width: ${weekly.percent}%"></div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 pt-1">
-            <div class="bg-navy-900/90 rounded-2xl p-3 border border-slate-800">
-              <span class="text-[11px] text-slate-400 block">Item Selesai</span>
-              <span class="font-mono text-lg font-extrabold text-white">${weekly.doneItems} <span class="text-xs font-normal text-slate-400">/ ${weekly.totalItems}</span></span>
-            </div>
-            <div class="bg-navy-900/90 rounded-2xl p-3 border border-slate-800">
-              <span class="text-[11px] text-slate-400 block">Set Terlaksana</span>
-              <span class="font-mono text-lg font-extrabold text-teal-400">${weekly.bigMuscleSetsDone + weekly.smallMuscleSetsDone} <span class="text-xs font-normal text-slate-400">/ ${totalSets} set</span></span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Perbandingan Volume Set: Otot Besar vs Otot Kecil -->
-        <section class="rounded-3xl bg-navy-850 border border-slate-800 p-5 space-y-3.5">
-          <div>
-            <h3 class="text-sm font-bold text-white">Distribusi Volume Otot Besar vs Kecil</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Total ${totalSets} set latihan per minggu (5 hari aktif)</p>
-          </div>
-
-          <!-- Bar Perbandingan -->
-          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-navy-950">
-            <div class="bg-blue-500 h-full" style="width: ${bigPercent}%" title="Otot Besar ${bigPercent}%"></div>
-            <div class="bg-purple-500 h-full" style="width: ${smallPercent}%" title="Otot Kecil ${smallPercent}%"></div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-blue-500/10 border border-blue-500/30 p-3">
-              <div class="flex items-center gap-1.5 text-xs font-bold text-blue-300 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
-                <span>Otot Besar (${bigPercent}%)</span>
-              </div>
-              <p class="font-mono text-base font-extrabold text-white">${weekly.bigMuscleSetsDone} / ${weekly.bigMuscleSetsTotal} <span class="text-xs font-normal text-slate-400">set</span></p>
-              <p class="text-[11px] text-slate-400 mt-1">Dada, Punggung, Paha Depan, Paha Belakang, Bokong</p>
-            </div>
-
-            <div class="rounded-2xl bg-purple-500/10 border border-purple-500/30 p-3">
-              <div class="flex items-center gap-1.5 text-xs font-bold text-purple-300 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
-                <span>Otot Kecil (${smallPercent}%)</span>
-              </div>
-              <p class="font-mono text-base font-extrabold text-white">${weekly.smallMuscleSetsDone} / ${weekly.smallMuscleSetsTotal} <span class="text-xs font-normal text-slate-400">set</span></p>
-              <p class="text-[11px] text-slate-400 mt-1">Bahu, Triceps, Biceps, Traps, Betis, Core</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- Rincian Progres Harian (Senin - Minggu) -->
-        <section class="rounded-3xl bg-navy-850 border border-slate-800 p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Rincian Harian (Senin – Minggu)</h3>
-          <div class="space-y-2.5">
-            ${SCHEDULE_DATA.map(day => {
-              const s = getDayStats(day);
-              const isComplete = s.percent === 100;
-              return `
-                <div onclick="selectDay('${day.dayId}')" class="tap-scale cursor-pointer rounded-2xl bg-navy-900/90 hover:bg-navy-900 border border-slate-800 p-3 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                      isComplete
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : day.isRest
-                          ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                          : 'bg-navy-800 text-slate-300 border border-slate-700'
-                    }">
-                      ${day.shortDay}
-                    </div>
-                    <div class="truncate">
-                      <p class="text-xs font-bold text-white truncate">${day.title}</p>
-                      <p class="text-[11px] text-slate-400 truncate">${day.subtitle}</p>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-2.5 shrink-0">
-                    <span class="font-mono text-xs font-bold ${isComplete ? 'text-emerald-400' : 'text-slate-300'}">${s.percent}%</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
-
-        <!-- Tombol Reset Ceklist Minggu Ini -->
-        <section class="rounded-3xl bg-navy-850 border border-slate-800 p-5 space-y-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">Siklus Minggu Baru</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Kosongkan tanda ceklist untuk minggu baru tanpa menghapus riwayat beban (kg) terakhir Anda.</p>
-          </div>
-          <button onclick="openResetModal()" class="tap-scale w-full py-3.5 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-            </svg>
-            <span>Reset Ceklist Minggu Ini</span>
-          </button>
-        </section>
-
-        <!-- Panduan Add to Home Screen -->
-        <section class="rounded-2xl bg-teal-500/10 border border-teal-500/25 p-4 text-xs text-slate-300 space-y-1">
-          <p class="font-bold text-teal-300">📱 Cara Pasang di Layar Utama HP:</p>
-          <p class="leading-relaxed text-slate-300">
-            Buka menu browser HP Anda (ikon <strong>⋮</strong> di Chrome Android atau ikon <strong>Share</strong> di Safari iPhone), lalu pilih <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong> agar bisa dibuka layar penuh seperti aplikasi asli.
-          </p>
-        </section>
-      `;
-    }
-
-    function renderAll() {
-      renderHeader();
-      if (appState.activeView === 'workout') {
-        renderWorkoutView();
-      } else {
-        renderSummaryView();
-      }
-    }
-
-    // Inisialisasi saat halaman dimuat
-    window.addEventListener('DOMContentLoaded', () => {
-      renderAll();
-      // Otomatis geser tab hari aktif agar terlihat di layar HP
-      const activeTab = document.querySelector(`[data-day="${appState.selectedDayId}"]`);
-      if (activeTab) {
-        activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
-    });
-  </script>
-</body>
-</html>
+<!-- ... existing code ... -->
