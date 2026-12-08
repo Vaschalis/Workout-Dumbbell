@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DumbbellFit" />
+  <title>DumbbellFit — Tracker Latihan 5x Seminggu</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#080d1a',
+              900: '#0f172a',
+              850: '#152038',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            teal: {
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Menyembunyikan scrollbar pada tab horizontal agar bersih di HP */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animasi halus untuk transisi & ketukan */
+    .tap-scale {
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+
+    /* Safe area bottom untuk iPhone / HP layar penuh */
+    .pb-safe {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-safe {
+      padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-navy-950 text-slate-100 font-sans antialiased selection:bg-teal-500 selection:text-navy-950">
+
+  <!-- Container Utama Mobile-First (Maksimal lebar nyaman di desktop/tablet, penuh di HP) -->
+  <div id="app" class="max-w-lg mx-auto min-h-screen flex flex-col bg-navy-900 shadow-2xl border-x border-slate-800/80 relative">
+
+    <!-- ==================== HEADER STICKY ==================== -->
+    <header class="sticky top-0 z-30 bg-navy-900/95 backdrop-blur-md border-b border-slate-800 px-4 pt-3.5 pb-3">
+      <!-- Baris Atas: Judul Aplikasi & Toggle Mode -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-navy-950 shadow-lg shadow-teal-500/20">
+            <!-- Ikon Dumbbell SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5h11"/>
+              <path d="M6.5 17.5h11"/>
+              <path d="M3 10v4"/>
+              <path d="M21 10v4"/>
+              <rect x="5" y="5" width="3" height="14" rx="1"/>
+              <rect x="16" y="5" width="3" height="14" rx="1"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight text-white leading-none">DumbbellFit</h1>
+            <p class="text-[11px] text-teal-400 font-medium mt-0.5">Program 5x Seminggu</p>
+          </div>
+        </div>
+
+        <!-- Tombol Ganti Mode: Tanpa Bench vs Dengan Bench -->
+        <button id="modeToggleBtn" onclick="toggleWorkoutMode()" class="tap-scale flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 text-xs font-semibold text-slate-200 shadow-sm">
+          <span id="modeIcon" class="w-2 h-2 rounded-full bg-teal-400"></span>
+          <span id="modeLabel">Tanpa Bench</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Baris Progres Mingguan Ringkas -->
+      <div class="bg-navy-850 rounded-xl p-2.5 border border-slate-800/90 mb-3">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-slate-400 font-medium">Progres Minggu Ini</span>
+          <span id="weeklyProgressText" class="font-mono font-bold text-teal-400">0% (0/32)</span>
+        </div>
+        <div class="w-full h-2 bg-navy-950 rounded-full overflow-hidden">
+          <div id="weeklyProgressBar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Navigasi Hari Horizontal (Senin - Minggu) -->
+      <nav id="dayTabsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" aria-label="Navigasi Hari">
+        <!-- Diisi otomatis via JavaScript -->
+      </nav>
+    </header>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 pb-safe space-y-4">
+      <!-- Konten tab aktif (Jadwal Harian atau Rekap Mingguan) dirender di sini -->
+    </main>
+
+    <!-- ==================== FLOATING REST TIMER BAR ==================== -->
+    <div id="floatingTimerBar" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[480px] z-30 hidden">
+      <div class="bg-slate-900/95 backdrop-blur-md border border-teal-500/40 rounded-2xl p-3 shadow-2xl shadow-black/60 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Istirahat Antar Set</p>
+            <p id="timerDisplay" class="font-mono text-2xl font-bold text-white leading-tight">01:30</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="addTimerSeconds(15)" class="tap-scale px-2.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs font-mono font-bold text-teal-400 border border-slate-700">+15s</button>
+          <button id="timerPauseBtn" onclick="togglePauseTimer()" class="tap-scale px-3 py-2 rounded-xl bg-teal-500 text-navy-950 text-xs font-bold shadow">Jeda</button>
+          <button onclick="stopTimer()" class="tap-scale p-2 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30" title="Tutup Timer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-navy-950/95 backdrop-blur-md border-t border-slate-800 px-4 pt-2 bottom-nav-safe">
+      <div class="grid grid-cols-3 gap-2">
+        <button id="navWorkoutBtn" onclick="switchMainView('workout')" class="tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-400 bg-teal-500/10 border border-teal-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span class="text-[11px] font-bold">Latihan</span>
+        </button>
+
+        <button id="navTimerBtn" onclick="openQuickTimerModal()" class="tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Timer Rest</span>
+        </button>
+
+        <button id="navSummaryBtn" onclick="switchMainView('summary')" class="tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Rekap & Reset</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- ==================== MODAL QUICK TIMER ==================== -->
+    <div id="quickTimerModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4" onclick="closeQuickTimerModal(event)">
+      <div class="bg-navy-850 border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-white">Pilih Durasi Istirahat</h3>
+            <p class="text-xs text-slate-400">Otomatis berbunyi & bergetar saat waktu habis</p>
+          </div>
+          <button onclick="closeQuickTimerModal()" class="p-2 rounded-xl bg-navy-800 text-slate-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="startTimer(45); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
+            <span class="block font-mono text-lg font-bold text-white">45s</span>
+            <span class="text-[11px] text-slate-400">Core / Betis</span>
+          </button>
+          <button onclick="startTimer(60); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
+            <span class="block font-mono text-lg font-bold text-teal-400">60s</span>
+            <span class="text-[11px] text-slate-400">Otot Kecil</span>
+          </button>
+          <button onclick="startTimer(90); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
+            <span class="block font-mono text-lg font-bold text-teal-400">90s</span>
+            <span class="text-[11px] text-slate-400">Sedang</span>
+          </button>
+          <button onclick="startTimer(120); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
+            <span class="block font-mono text-lg font-bold text-blue-400">120s</span>
+            <span class="text-[11px] text-slate-400">Otot Besar</span>
+          </button>
+          <button onclick="startTimer(150); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
+            <span class="block font-mono text-lg font-bold text-white">150s</span>
+            <span class="text-[11px] text-slate-400">Set Berat</span>
+          </button>
+          <button onclick="startTimer(180); closeQuickTimerModal()" class="tap-scale py-3.5 rounded-2xl bg-navy-800 hover:bg-teal-500/20 border border-slate-700 hover:border-teal-500 text-center">
+            <span class="block font-mono text-lg font-bold text-white">180s</span>
+            <span class="text-[11px] text-slate-400">Maksimal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI RESET ==================== -->
+    <div id="resetConfirmModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeResetModal(event)">
+      <div class="bg-navy-850 border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </div>
+        <div class="text-center space-y-1.5">
+          <h3 class="text-base font-bold text-white">Reset Ceklist Minggu Ini?</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Semua tanda ceklist latihan & rest day akan dikembalikan ke <strong class="text-slate-200">Belum</strong> untuk memulai siklus minggu baru. <span class="text-teal-400 font-medium">Catatan beban (kg) Anda tetap aman tersimpan.</span>
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="closeResetModal()" class="tap-scale py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs font-bold text-slate-300 border border-slate-700">Batal</button>
+          <button onclick="confirmResetWeeklyChecklist()" class="tap-scale py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-xs font-bold text-navy-950 shadow-lg shadow-teal-500/20">Ya, Reset Minggu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastNotification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+      <div class="bg-slate-900 border border-teal-500/40 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+        <span id="toastMessage">Tersimpan</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIKA APLIKASI ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DATA JADWAL LENGKAP (DUMBBELL TANPA BENCH & DUMBBELL + BENCH)
+    // =========================================================================
+    const SCHEDULE_DATA = [
+      {
+        dayId: 'senin',
+        shortDay: 'Sen',
+        fullDay: 'Senin',
+        title: 'Upper Body A',
+        subtitle: 'Dada, Punggung, Bahu & Lengan',
+        duration: '50–65 mnt',
+        isRest: false,
+        exercises: [
+          {
+            id: 'sen-1',
+            category: 'Otot Besar',
+            muscle: 'Dada (Chest)',
+            sets: 4,
+            reps: '8–12',
+            restSec: 120,
+            restLabel: '2 Menit',
+            noBench: {
+              name: 'Dumbbell Floor Press',
+              prop: 'Lantai / Matras',
+              tip: 'Berbaring di matras, turunkan siku sampai menyentuh lantai lalu dorong kuat ke atas.'
+            },
+            withBench: {
+              name: 'Flat Dumbbell Bench Press',
+              prop: 'Flat Bench',
+              tip: 'Turunkan dumbbell sejajar dada untuk rentang gerak penuh, dorong stabil ke atas.'
+            }
+          },
+          {
+            id: 'sen-2',
+            category: 'Otot Besar',
+            muscle: 'Punggung (Back)',
+            sets: 4,
+            reps: '8–12 / sisi',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Single-Arm Dumbbell Row',
+              prop: 'Tumpu Kursi / Paha',
+              tip: 'Satu tangan bertumpu pada kursi kokoh/paha, tarik dumbbell ke arah pinggul.'
+            },
+            withBench: {
+              name: 'Single-Arm Bench Dumbbell Row',
+              prop: 'Flat Bench',
+              tip: 'Satu lutut dan tangan bertumpu di bench, punggung lurus, tarik siku ke belakang.'
+            }
+          },
+          {
+            id: 'sen-3',
+            category: 'Otot Besar',
+            muscle: 'Dada Atas',
+            sets: 3,
+            reps: '10–15',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Incline Push-Up / Dumbbell Squeeze Press',
+              prop: 'Kursi / Lantai',
+              tip: 'Rapatkan dua dumbbell di tengah dada dan tekan saling mendorong sambil naik-turun.'
+            },
+            withBench: {
+              name: 'Incline Dumbbell Bench Press',
+              prop: 'Incline Bench 30–45°',
+              tip: 'Atur sandaran bench 30–45 derajat untuk menargetkan serat dada bagian atas.'
+            }
+          },
+          {
+            id: 'sen-4',
+            category: 'Otot Besar',
+            muscle: 'Punggung Tengah',
+            sets: 3,
+            reps: '10–12',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Two-Arm Bent-Over Dumbbell Row',
+              prop: 'Berdiri',
+              tip: 'Condongkan badan 45 derajat, kunci core, tarik kedua dumbbell bersamaan ke perut.'
+            },
+            withBench: {
+              name: 'Chest-Supported Incline DB Row',
+              prop: 'Incline Bench',
+              tip: 'Tengkurap di incline bench agar punggung bawah rileks dan tarikan murni dari punggung.'
+            }
+          },
+          {
+            id: 'sen-5',
+            category: 'Otot Kecil',
+            muscle: 'Bahu Samping',
+            sets: 3,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Lateral Raise',
+              prop: 'Berdiri',
+              tip: 'Angkat dumbbell ke samping hingga sejajar bahu dengan siku sedikit menekuk.'
+            },
+            withBench: {
+              name: 'Seated Dumbbell Lateral Raise',
+              prop: 'Bench Tegak',
+              tip: 'Duduk tegak di ujung bench untuk mencegah ayunan tubuh saat mengangkat ke samping.'
+            }
+          },
+          {
+            id: 'sen-6',
+            category: 'Otot Kecil',
+            muscle: 'Biceps & Triceps',
+            sets: 3,
+            reps: '10–12',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Superset: Dumbbell Bicep Curl + Tricep Kickback',
+              prop: 'Berdiri',
+              tip: 'Lakukan bicep curl langsung dilanjut tricep kickback tanpa jeda, baru istirahat 60 detik.'
+            },
+            withBench: {
+              name: 'Superset: Seated DB Curl + Bench Tricep Kickback',
+              prop: 'Flat Bench',
+              tip: 'Lakukan curl duduk dilanjut kickback bertumpu di bench dalam satu rangkaian set.'
+            }
+          }
+        ]
+      },
+      {
+        dayId: 'selasa',
+        shortDay: 'Sel',
+        fullDay: 'Selasa',
+        title: 'Lower Body A',
+        subtitle: 'Fokus Paha Depan, Bokong & Core',
+        duration: '50–65 mnt',
+        isRest: false,
+        exercises: [
+          {
+            id: 'sel-1',
+            category: 'Otot Besar',
+            muscle: 'Paha Depan & Bokong',
+            sets: 4,
+            reps: '8–12',
+            restSec: 120,
+            restLabel: '2 Menit',
+            noBench: {
+              name: 'Dumbbell Goblet Squat',
+              prop: 'Berdiri',
+              tip: 'Pegang satu dumbbell berat di depan dada, turunkan pinggul dalam dengan dada tetap tegak.'
+            },
+            withBench: {
+              name: 'Dumbbell Goblet Box Squat',
+              prop: 'Flat Bench',
+              tip: 'Turunkan pinggul hingga menyentuh permukaan bench secara terkontrol lalu dorong naik.'
+            }
+          },
+          {
+            id: 'sel-2',
+            category: 'Otot Besar',
+            muscle: 'Paha Depan',
+            sets: 3,
+            reps: '10 / kaki',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Dumbbell Reverse Lunge / Forward Lunge',
+              prop: 'Berdiri',
+              tip: 'Langkahkan satu kaki ke belakang hingga lutut hampir menyentuh lantai, dorong kembali.'
+            },
+            withBench: {
+              name: 'Dumbbell Walking / Reverse Lunge',
+              prop: 'Area Lantai Gym',
+              tip: 'Pegang sepasang dumbbell di samping badan, jaga torso stabil setiap langkah.'
+            }
+          },
+          {
+            id: 'sel-3',
+            category: 'Otot Besar',
+            muscle: 'Paha Belakang',
+            sets: 3,
+            reps: '10–12',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Dumbbell Lying Leg Curl (Jepit Dumbbell di Kaki)',
+              prop: 'Tengkurap di Matras',
+              tip: 'Jepit dumbbell di antara telapak kaki sambil tengkurap, tekuk lutut perlahan ke arah bokong.'
+            },
+            withBench: {
+              name: 'Bench Dumbbell Lying Leg Curl',
+              prop: 'Flat Bench',
+              tip: 'Tengkurap di atas bench dengan lutut tepat di ujung bench agar rentang gerak lebih bebas.'
+            }
+          },
+          {
+            id: 'sel-4',
+            category: 'Otot Besar',
+            muscle: 'Paha Depan (Isolasi)',
+            sets: 3,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Heel-Elevated Dumbbell Goblet Squat',
+              prop: 'Tumit Diganjal Buku',
+              tip: 'Ganjal tumit dengan buku tebal/papan 2–3 cm agar lutut lebih maju dan paha depan bekerja maksimal.'
+            },
+            withBench: {
+              name: 'Heel-Elevated Goblet Squat (Ganjal Plat)',
+              prop: 'Plat Beban 2.5–5 kg',
+              tip: 'Injak plat beban tipis dengan tumit, lakukan squat tempo terkontrol tanpa mengunci lutut di atas.'
+            }
+          },
+          {
+            id: 'sel-5',
+            category: 'Otot Kecil',
+            muscle: 'Betis (Calves)',
+            sets: 4,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Standing Single-Leg / Two-Leg Dumbbell Calf Raise',
+              prop: 'Berdiri / Anak Tangga',
+              tip: 'Jinjit setinggi mungkin dan tahan 1 detik di puncak kontraksi sebelum turun perlahan.'
+            },
+            withBench: {
+              name: 'Standing Dumbbell Calf Raise (Step / Plat)',
+              prop: 'Plat Beban / Step',
+              tip: 'Berdiri dengan ujung kaki di atas step agar tumit bisa turun lebih rendah untuk regangan penuh.'
+            }
+          },
+          {
+            id: 'sel-6',
+            category: 'Otot Kecil',
+            muscle: 'Core / Perut',
+            sets: 3,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Weighted Crunch / Russian Twist',
+              prop: 'Lantai / Matras',
+              tip: 'Pegang dumbbell di dada saat crunch atau putar torso terkontrol ke kiri-kanan.'
+            },
+            withBench: {
+              name: 'Decline / Bench Weighted Crunch',
+              prop: 'Flat / Decline Bench',
+              tip: 'Kaitkan kaki di bench dan peluk dumbbell di dada, fokus menggulung tulang rusuk ke pinggul.'
+            }
+          }
+        ]
+      },
+      {
+        dayId: 'rabu',
+        shortDay: 'Rab',
+        fullDay: 'Rabu',
+        title: 'Push (Dorong)',
+        subtitle: 'Dada Atas, Bahu & Triceps',
+        duration: '45–60 mnt',
+        isRest: false,
+        exercises: [
+          {
+            id: 'rab-1',
+            category: 'Otot Besar',
+            muscle: 'Dada Atas',
+            sets: 3,
+            reps: '8–12 / sisi',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Half-Kneeling Single-Arm Upward DB Press',
+              prop: 'Berlutut di Matras',
+              tip: 'Berlutut satu kaki, dorong dumbbell diagonal ke atas dan sedikit ke tengah untuk memeras dada atas.'
+            },
+            withBench: {
+              name: 'Low-Incline Dumbbell Press (30°)',
+              prop: 'Incline Bench 30°',
+              tip: 'Sudut 30 derajat menjaga tekanan optimal di dada atas tanpa terlalu membebani bahu depan.'
+            }
+          },
+          {
+            id: 'rab-2',
+            category: 'Otot Besar',
+            muscle: 'Dada (Isolasi)',
+            sets: 3,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Floor Fly / Squeeze Press',
+              prop: 'Lantai / Matras',
+              tip: 'Buka lengan lebar hingga siku belakang menyentuh lantai dengan aman, lalu rapatkan kembali ke atas.'
+            },
+            withBench: {
+              name: 'Flat / Incline Dumbbell Chest Fly',
+              prop: 'Flat / Incline Bench',
+              tip: 'Jaga siku sedikit menekuk seperti memeluk pohon besar, rasakan regangan di dada.'
+            }
+          },
+          {
+            id: 'rab-3',
+            category: 'Otot Kecil',
+            muscle: 'Bahu Depan & Samping',
+            sets: 3,
+            reps: '8–12',
+            restSec: 120,
+            restLabel: '2 Menit',
+            noBench: {
+              name: 'Standing / Seated Dumbbell Overhead Press',
+              prop: 'Berdiri / Kursi',
+              tip: 'Kencangkan perut dan bokong agar pinggang tidak melengkung saat mendorong dumbbell lurus ke atas.'
+            },
+            withBench: {
+              name: 'Seated Back-Supported DB Overhead Press',
+              prop: 'Bench Tegak 80–85°',
+              tip: 'Sandarkan punggung pada bench tegak untuk stabilitas maksimal saat mendorong beban bahu.'
+            }
+          },
+          {
+            id: 'rab-4',
+            category: 'Otot Kecil',
+            muscle: 'Bahu Samping',
+            sets: 4,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Lateral Raise (Tempo Pelan)',
+              prop: 'Berdiri',
+              tip: 'Angkat 1 detik, turunkan pelan selama 3 detik untuk meningkatkan waktu ketegangan otot bahu.'
+            },
+            withBench: {
+              name: 'Incline Bench Side-Lying / Seated Lateral Raise',
+              prop: 'Incline / Flat Bench',
+              tip: 'Gunakan tempo terkontrol tanpa ayunan badan dari bawah.'
+            }
+          },
+          {
+            id: 'rab-5',
+            category: 'Otot Kecil',
+            muscle: 'Triceps (Long Head)',
+            sets: 3,
+            reps: '10–12',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Overhead Tricep Extension',
+              prop: 'Duduk di Kursi / Berdiri',
+              tip: 'Pegang satu dumbbell dengan dua tangan di belakang kepala, luruskan siku ke atas.'
+            },
+            withBench: {
+              name: 'Seated Overhead Dumbbell Tricep Extension',
+              prop: 'Short-Back / Flat Bench',
+              tip: 'Jaga siku tetap mengarah ke atas dan tidak melebar terlalu jauh ke samping.'
+            }
+          },
+          {
+            id: 'rab-6',
+            category: 'Otot Kecil',
+            muscle: 'Triceps (Lateral Head)',
+            sets: 3,
+            reps: '10–12',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Floor Skull Crusher',
+              prop: 'Lantai / Matras',
+              tip: 'Berbaring di matras, tekuk siku menurunkan ujung dumbbell menyentuh lantai di samping kepala.'
+            },
+            withBench: {
+              name: 'Flat Bench Dumbbell Skull Crusher',
+              prop: 'Flat Bench',
+              tip: 'Turunkan dumbbell ke samping telinga secara terkontrol lalu luruskan siku kembali.'
+            }
+          }
+        ]
+      },
+      {
+        dayId: 'kamis',
+        shortDay: 'Kam',
+        fullDay: 'Kamis',
+        title: 'REST DAY',
+        subtitle: 'Pemulihan Aktif & Mobilitas',
+        duration: '20–30 mnt',
+        isRest: true,
+        restItem: {
+          id: 'kam-rest',
+          title: 'Pemulihan Aktif Hari Kamis',
+          checklistLabel: 'Tandai Rest Day Selesai',
+          tips: [
+            'Jalan santai 20–30 menit untuk melancarkan aliran darah ke otot.',
+            'Lakukan mobility & peregangan ringan (bahu, dada, pinggul, dan punggung).',
+            'Tidur berkualitas 7–8 jam untuk pemulihan sistem saraf pusat.'
+          ]
+        },
+        exercises: []
+      },
+      {
+        dayId: 'jumat',
+        shortDay: 'Jum',
+        fullDay: 'Jumat',
+        title: 'Pull (Tarik)',
+        subtitle: 'Punggung, Bahu Belakang, Traps & Biceps',
+        duration: '45–60 mnt',
+        isRest: false,
+        exercises: [
+          {
+            id: 'jum-1',
+            category: 'Otot Besar',
+            muscle: 'Punggung Lebar (Lats)',
+            sets: 4,
+            reps: '8–12',
+            restSec: 120,
+            restLabel: '2 Menit',
+            noBench: {
+              name: 'Two-Arm Bent-Over Dumbbell Row',
+              prop: 'Berdiri',
+              tip: 'Tarik siku menyusuri sisi tubuh ke arah pinggul untuk mengaktifkan otot sayap (lats).'
+            },
+            withBench: {
+              name: 'Incline Bench Two-Arm Dumbbell Row',
+              prop: 'Incline Bench',
+              tip: 'Dada menempel di sandaran bench, tarik kedua dumbbell ke arah pinggang.'
+            }
+          },
+          {
+            id: 'jum-2',
+            category: 'Otot Besar',
+            muscle: 'Punggung Lebar (Lats)',
+            sets: 3,
+            reps: '10–12',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Dumbbell Floor Pullover',
+              prop: 'Berbaring di Matras',
+              tip: 'Berbaring dengan lutut ditekuk, turunkan dumbbell ke belakang kepala hingga hampir menyentuh lantai.'
+            },
+            withBench: {
+              name: 'Bench Dumbbell Pullover',
+              prop: 'Flat Bench',
+              tip: 'Berbaring memanjang atau melintang di bench untuk mendapatkan regangan lats lebih dalam.'
+            }
+          },
+          {
+            id: 'jum-3',
+            category: 'Otot Kecil',
+            muscle: 'Bahu Belakang',
+            sets: 4,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Bent-Over Dumbbell Rear Delt Fly',
+              prop: 'Berdiri / Duduk Kursi',
+              tip: 'Bungkukkan badan hampir sejajar lantai, buka kedua lengan ke samping seperti sayap.'
+            },
+            withBench: {
+              name: 'Chest-Supported Rear Delt Fly',
+              prop: 'Incline Bench',
+              tip: 'Tengkurap di incline bench agar gerakan murni mengisolasi bahu belakang.'
+            }
+          },
+          {
+            id: 'jum-4',
+            category: 'Otot Kecil',
+            muscle: 'Traps',
+            sets: 3,
+            reps: '12–15',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Shrugs (Tahan 1 Detik di Atas)',
+              prop: 'Berdiri',
+              tip: 'Angkat bahu lurus ke arah telinga tanpa memutar bahu, tahan 1 detik penuh di atas.'
+            },
+            withBench: {
+              name: 'Standing / Incline Bench Dumbbell Shrugs',
+              prop: 'Berdiri / Incline Bench',
+              tip: 'Gunakan beban yang cukup menantang dan hindari mengayunkan badan.'
+            }
+          },
+          {
+            id: 'jum-5',
+            category: 'Otot Kecil',
+            muscle: 'Biceps',
+            sets: 3,
+            reps: '10–12',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Strict Wall Bicep Curl / Concentration Curl',
+              prop: 'Sandar Tembok / Kursi',
+              tip: 'Tempelkan punggung & bahu belakang ke tembok agar tidak ada ayunan saat menekuk siku.'
+            },
+            withBench: {
+              name: 'Incline Dumbbell Bicep Curl',
+              prop: 'Incline Bench 45–60°',
+              tip: 'Duduk bersandar di incline bench sehingga lengan menggantung di belakang torso untuk regangan maksimal.'
+            }
+          },
+          {
+            id: 'jum-6',
+            category: 'Otot Kecil',
+            muscle: 'Biceps & Brachialis',
+            sets: 3,
+            reps: '10–12',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Dumbbell Hammer Curl',
+              prop: 'Berdiri',
+              tip: 'Pegang dumbbell dengan telapak saling berhadapan (posisi palu) untuk menebalkan lengan.'
+            },
+            withBench: {
+              name: 'Seated / Standing Dumbbell Hammer Curl',
+              prop: 'Bench / Berdiri',
+              tip: 'Kunci siku di samping rusuk dan angkat dumbbell dengan pergelangan tangan netral.'
+            }
+          }
+        ]
+      },
+      {
+        dayId: 'sabtu',
+        shortDay: 'Sab',
+        fullDay: 'Sabtu',
+        title: 'Lower Body B',
+        subtitle: 'Fokus Paha Belakang, Bokong & Betis',
+        duration: '50–60 mnt',
+        isRest: false,
+        exercises: [
+          {
+            id: 'sab-1',
+            category: 'Otot Besar',
+            muscle: 'Paha Belakang & Bokong',
+            sets: 4,
+            reps: '8–12',
+            restSec: 120,
+            restLabel: '2 Menit',
+            noBench: {
+              name: 'Dumbbell Romanian Deadlift (RDL)',
+              prop: 'Berdiri',
+              tip: 'Dorong pinggul jauh ke belakang dengan lutut sedikit menekuk dan punggung tetap rata.'
+            },
+            withBench: {
+              name: 'Dumbbell Romanian Deadlift (RDL)',
+              prop: 'Berdiri',
+              tip: 'Turunkan dumbbell menyusuri tulang kering hingga terasa regangan kuat di hamstring.'
+            }
+          },
+          {
+            id: 'sab-2',
+            category: 'Otot Besar',
+            muscle: 'Bokong & Paha Depan',
+            sets: 3,
+            reps: '8–10 / kaki',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Dumbbell Bulgarian Split Squat / Reverse Lunge',
+              prop: 'Kaki Belakang di Kursi',
+              tip: 'Letakkan punggung kaki belakang di atas kursi kokoh/sofa, turunkan pinggul lurus ke bawah.'
+            },
+            withBench: {
+              name: 'Bench Dumbbell Bulgarian Split Squat',
+              prop: 'Flat Bench',
+              tip: 'Sandarkan kaki belakang di atas bench, condongkan torso sedikit ke depan untuk fokus glutes.'
+            }
+          },
+          {
+            id: 'sab-3',
+            category: 'Otot Besar',
+            muscle: 'Paha Belakang',
+            sets: 3,
+            reps: '10–12',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Dumbbell Stiff-Leg Deadlift / Sliding Leg Curl',
+              prop: 'Berdiri / Handuk Lantai',
+              tip: 'Gunakan handuk di lantai licin untuk menarik tumit ke arah bokong sambil pinggul terangkat.'
+            },
+            withBench: {
+              name: 'Dumbbell Stiff-Leg Deadlift (Deficit)',
+              prop: 'Berdiri di Atas Plat',
+              tip: 'Berdiri di atas plat beban untuk menambah kedalaman regangan otot paha belakang.'
+            }
+          },
+          {
+            id: 'sab-4',
+            category: 'Otot Besar',
+            muscle: 'Bokong (Glutes)',
+            sets: 3,
+            reps: '12–15',
+            restSec: 90,
+            restLabel: '90 Detik',
+            noBench: {
+              name: 'Dumbbell Glute Bridge (Single / Two-Leg)',
+              prop: 'Lantai / Matras',
+              tip: 'Punggung atas di lantai, taruh dumbbell di lipatan pinggul dengan handuk, dorong pinggul ke atas.'
+            },
+            withBench: {
+              name: 'Bench Dumbbell Hip Thrust',
+              prop: 'Flat Bench',
+              tip: 'Sandarkan tulang belikat di sisi bench, dorong pinggul ke atas dan remas bokong 1 detik.'
+            }
+          },
+          {
+            id: 'sab-5',
+            category: 'Otot Kecil',
+            muscle: 'Betis (Calves)',
+            sets: 4,
+            reps: '15–20',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Seated Dumbbell Calf Raise (Dumbbell di Lutut)',
+              prop: 'Duduk di Kursi',
+              tip: 'Duduk di kursi, letakkan kedua dumbbell tegak di atas ujung paha/lutut lalu jinjit maksimal.'
+            },
+            withBench: {
+              name: 'Bench Seated Dumbbell Calf Raise',
+              prop: 'Flat Bench + Plat',
+              tip: 'Duduk di bench dengan ujung telapak kaki di atas plat beban untuk rentang gerak penuh.'
+            }
+          },
+          {
+            id: 'sab-6',
+            category: 'Otot Kecil',
+            muscle: 'Core / Perut',
+            sets: 3,
+            reps: '45–60 Dtk',
+            restSec: 60,
+            restLabel: '60 Detik',
+            noBench: {
+              name: 'Plank / Dumbbell Dead Bug',
+              prop: 'Lantai / Matras',
+              tip: 'Jaga punggung bawah tetap menempel di matras saat menurunkan tangan dan kaki berlawanan.'
+            },
+            withBench: {
+              name: 'Bench Reverse Crunch / Plank',
+              prop: 'Flat Bench / Matras',
+              tip: 'Pegang ujung bench di belakang kepala dan angkat pinggul terkontrol untuk melatih perut bawah.'
+            }
+          }
+        ]
+      },
+      {
+        dayId: 'minggu',
+        shortDay: 'Min',
+        fullDay: 'Minggu',
+        title: 'REST DAY',
+        subtitle: 'Istirahat Total & Persiapan Siklus Baru',
+        duration: 'Full Rest',
+        isRest: true,
+        restItem: {
+          id: 'min-rest',
+          title: 'Istirahat Total Hari Minggu',
+          checklistLabel: 'Tandai Rest Day Selesai',
+          tips: [
+            'Istirahat total dari latihan beban agar jaringan otot pulih dan tumbuh optimal.',
+            'Penuhi kebutuhan protein harian (1.6–2.0 g/kg berat badan) serta hidrasi yang cukup.',
+            'Siapkan perlengkapan & cek target beban untuk memulai siklus hari Senin.'
+          ]
+        },
+        exercises: []
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE APLIKASI & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'dumbbellfit_tracker_state_v1';
+
+    // Deteksi hari ini (0 = Minggu, 1 = Senin, ..., 6 = Sabtu)
+    function getTodayDayId() {
+      const map = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+      return map[new Date().getDay()] || 'senin';
+    }
+
+    const defaultState = {
+      selectedDayId: getTodayDayId(),
+      activeView: 'workout', // 'workout' | 'summary'
+      mode: 'noBench', // 'noBench' | 'withBench'
+      muscleFilter: 'all', // 'all' | 'Otot Besar' | 'Otot Kecil'
+      completed: {}, // { 'sen-1': true, 'kam-rest': true }
+      weights: {}    // { 'sen-1': '10', 'sen-2': '12.5' }
+    };
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          selectedDayId: parsed.selectedDayId || getTodayDayId()
+        };
+      } catch (e) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Gagal menyimpan ke localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. BUILT-IN REST TIMER (WEB AUDIO API + VIBRATION)
+    // =========================================================================
+    let timerInterval = null;
+    let timerRemaining = 0;
+    let timerPaused = false;
+
+    function playBeepAlert() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([250, 120, 250, 120, 400]);
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [880, 1046.5, 1318.5]; // Nada A5 - C6 - E6
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.32);
+        });
+      } catch (err) {
+        // Abaikan jika browser memblokir audio otomatis
+      }
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function startTimer(seconds) {
+      clearInterval(timerInterval);
+      timerRemaining = seconds;
+      timerPaused = false;
+
+      const bar = document.getElementById('floatingTimerBar');
+      const pauseBtn = document.getElementById('timerPauseBtn');
+      bar.classList.remove('hidden');
+      pauseBtn.textContent = 'Jeda';
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        if (!timerPaused) {
+          timerRemaining -= 1;
+          updateTimerDisplay();
+          if (timerRemaining <= 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            playBeepAlert();
+            showToast('Waktu istirahat selesai! Lanjut set berikutnya 💪');
+            setTimeout(() => {
+              if (timerRemaining <= 0) {
+                bar.classList.add('hidden');
+              }
+            }, 2500);
+          }
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById('timerDisplay');
+      if (el) {
+        el.textContent = timerRemaining > 0 ? formatSeconds(timerRemaining) : 'SELESAI!';
+      }
+    }
+
+    function togglePauseTimer() {
+      timerPaused = !timerPaused;
+      const pauseBtn = document.getElementById('timerPauseBtn');
+      pauseBtn.textContent = timerPaused ? 'Lanjut' : 'Jeda';
+    }
+
+    function addTimerSeconds(sec) {
+      timerRemaining += sec;
+      updateTimerDisplay();
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = 0;
+      document.getElementById('floatingTimerBar').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. HELPER PERHITUNGAN PROGRES & INTERAKSI
+    // =========================================================================
+    function getDayStats(dayObj) {
+      if (dayObj.isRest) {
+        const done = !!appState.completed[dayObj.restItem.id];
+        return { total: 1, done: done ? 1 : 0, percent: done ? 100 : 0 };
+      }
+      const total = dayObj.exercises.length;
+      const done = dayObj.exercises.filter(ex => !!appState.completed[ex.id]).length;
+      const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+      return { total, done, percent };
+    }
+
+    function getWeeklyStats() {
+      let totalItems = 0;
+      let doneItems = 0;
+      let bigMuscleSetsTotal = 0;
+      let smallMuscleSetsTotal = 0;
+      let bigMuscleSetsDone = 0;
+      let smallMuscleSetsDone = 0;
+
+      SCHEDULE_DATA.forEach(day => {
+        if (day.isRest) {
+          totalItems += 1;
+          if (appState.completed[day.restItem.id]) doneItems += 1;
+        } else {
+          day.exercises.forEach(ex => {
+            totalItems += 1;
+            const isDone = !!appState.completed[ex.id];
+            if (isDone) doneItems += 1;
+
+            if (ex.category === 'Otot Besar') {
+              bigMuscleSetsTotal += ex.sets;
+              if (isDone) bigMuscleSetsDone += ex.sets;
+            } else {
+              smallMuscleSetsTotal += ex.sets;
+              if (isDone) smallMuscleSetsDone += ex.sets;
+            }
+          });
+        }
+      });
+
+      const percent = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
+      return {
+        totalItems,
+        doneItems,
+        percent,
+        bigMuscleSetsTotal,
+        smallMuscleSetsTotal,
+        bigMuscleSetsDone,
+        smallMuscleSetsDone
+      };
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function toggleExerciseDone(itemId) {
+      appState.completed[itemId] = !appState.completed[itemId];
+      saveState();
+      renderAll();
+      if (appState.completed[itemId]) {
+        showToast('Mantap! Gerakan ditandai selesai ✔');
+      }
+    }
+
+    function updateExerciseWeight(itemId, value) {
+      appState.weights[itemId] = value;
+      saveState();
+    }
+
+    function selectDay(dayId) {
+      appState.selectedDayId = dayId;
+      appState.activeView = 'workout';
+      saveState();
+      renderAll();
+    }
+
+    function setMuscleFilter(filterVal) {
+      appState.muscleFilter = filterVal;
+      saveState();
+      renderAll();
+    }
+
+    function toggleWorkoutMode() {
+      appState.mode = appState.mode === 'noBench' ? 'withBench' : 'noBench';
+      saveState();
+      renderAll();
+      showToast(
+        appState.mode === 'noBench'
+          ? 'Mode: Dumbbell Tanpa Bench (Rumah)'
+          : 'Mode: Dumbbell + Bench (Gym)'
+      );
+    }
+
+    function switchMainView(viewName) {
+      appState.activeView = viewName;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Modal Handlers
+    function openQuickTimerModal() {
+      const modal = document.getElementById('quickTimerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQuickTimerModal(e) {
+      if (!e || e.target.id === 'quickTimerModal') {
+        const modal = document.getElementById('quickTimerModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetConfirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal(e) {
+      if (!e || e.target.id === 'resetConfirmModal') {
+        const modal = document.getElementById('resetConfirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function confirmResetWeeklyChecklist() {
+      appState.completed = {};
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Ceklist minggu ini berhasil direset! Beban (kg) tetap tersimpan.');
+    }
+
+    // =========================================================================
+    // 5. RENDERING UI (NAVIGASI HARI, KARTU GERAKAN, & REKAP MINGGUAN)
+    // =========================================================================
+    function renderHeader() {
+      // Update Mode Button
+      const modeLabel = document.getElementById('modeLabel');
+      const modeIcon = document.getElementById('modeIcon');
+      if (appState.mode === 'noBench') {
+        modeLabel.textContent = 'Tanpa Bench';
+        modeIcon.className = 'w-2 h-2 rounded-full bg-teal-400';
+      } else {
+        modeLabel.textContent = '+ Bench (Gym)';
+        modeIcon.className = 'w-2 h-2 rounded-full bg-blue-400';
+      }
+
+      // Update Progres Mingguan
+      const weekly = getWeeklyStats();
+      document.getElementById('weeklyProgressText').textContent = `${weekly.percent}% (${weekly.doneItems}/${weekly.totalItems})`;
+      document.getElementById('weeklyProgressBar').style.width = `${weekly.percent}%`;
+
+      // Render Tab Hari Horizontal
+      const container = document.getElementById('dayTabsContainer');
+      const todayId = getTodayDayId();
+
+      container.innerHTML = SCHEDULE_DATA.map(day => {
+        const isSelected = day.dayId === appState.selectedDayId && appState.activeView === 'workout';
+        const stats = getDayStats(day);
+        const isDayComplete = stats.percent === 100;
+        const isToday = day.dayId === todayId;
+
+        let baseClasses = 'tap-scale shrink-0 min-w-[66px] px-2.5 py-2 rounded-xl border text-center relative transition-all ';
+        if (isSelected) {
+          baseClasses += day.isRest
+            ? 'bg-amber-500/20 border-amber-400 text-white shadow-md shadow-amber-500/10'
+            : 'bg-teal-500/20 border-teal-400 text-white shadow-md shadow-teal-500/10';
+        } else {
+          baseClasses += 'bg-navy-850/90 border-slate-800 text-slate-400 hover:border-slate-700';
+        }
+
+        // Indikator status kecil di bawah nama hari
+        let indicatorHtml = '';
+        if (isDayComplete) {
+          indicatorHtml = `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">✓</span>`;
+        } else if (day.isRest) {
+          indicatorHtml = `<span class="text-[9px] font-extrabold tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">REST</span>`;
+        } else {
+          indicatorHtml = `<span class="font-mono text-[10px] font-semibold ${stats.done > 0 ? 'text-teal-400' : 'text-slate-500'}">${stats.done}/${stats.total}</span>`;
+        }
+
+        return `
+          <button onclick="selectDay('${day.dayId}')" data-day="${day.dayId}" class="${baseClasses}">
+            ${isToday ? '<span class="absolute -top-1 right-1.5 w-1.5 h-1.5 rounded-full bg-teal-400" title="Hari Ini"></span>' : ''}
+            <span class="block text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-300'}">${day.shortDay}</span>
+            <div class="mt-1 flex items-center justify-center h-4">
+              ${indicatorHtml}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Update Active State Bottom Nav
+      const navWorkout = document.getElementById('navWorkoutBtn');
+      const navSummary = document.getElementById('navSummaryBtn');
+      if (appState.activeView === 'workout') {
+        navWorkout.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-400 bg-teal-500/10 border border-teal-500/20';
+        navSummary.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
+      } else {
+        navSummary.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-teal-400 bg-teal-500/10 border border-teal-500/20';
+        navWorkout.className = 'tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200';
+      }
+    }
+
+    function renderWorkoutView() {
+      const dayObj = SCHEDULE_DATA.find(d => d.dayId === appState.selectedDayId) || SCHEDULE_DATA[0];
+      const stats = getDayStats(dayObj);
+      const main = document.getElementById('mainContent');
+
+      // Jika Hari Istirahat (Kamis / Minggu)
+      if (dayObj.isRest) {
+        const isRestDone = !!appState.completed[dayObj.restItem.id];
+        main.innerHTML = `
+          <!-- Banner Hari Rest -->
+          <section class="rounded-3xl bg-gradient-to-br from-amber-500/15 via-navy-850 to-navy-850 border border-amber-500/30 p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+                  <span>🌙</span> Jadwal Pemulihan
+                </span>
+                <h2 class="text-xl font-extrabold text-white">${dayObj.fullDay} — ${dayObj.title}</h2>
+                <p class="text-xs text-slate-300 mt-0.5">${dayObj.subtitle}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-navy-900/80 border border-slate-700/80 font-mono text-xs font-semibold text-amber-300">${dayObj.duration}</span>
+            </div>
+
+            <div class="bg-navy-900/80 rounded-2xl p-4 border border-slate-800 space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Panduan Pemulihan Hari Ini</h3>
+              <ul class="space-y-2.5">
+                ${dayObj.restItem.tips.map(tip => `
+                  <li class="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
+                    <span class="w-5 h-5 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-bold">✓</span>
+                    <span>${tip}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <button onclick="toggleExerciseDone('${dayObj.restItem.id}')" class="tap-scale w-full py-3.5 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${
+              isRestDone
+                ? 'bg-emerald-500 text-navy-950 shadow-lg shadow-emerald-500/20'
+                : 'bg-amber-400 hover:bg-amber-300 text-navy-950 shadow-lg shadow-amber-500/20'
+            }">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span>${isRestDone ? 'Rest Day Selesai ✔' : dayObj.restItem.checklistLabel}</span>
+            </button>
+          </section>
+        `;
+        return;
+      }
+
+      // Filter gerakan berdasarkan kategori otot
+      const filteredExercises = dayObj.exercises.filter(ex => {
+        if (appState.muscleFilter === 'all') return true;
+        return ex.category === appState.muscleFilter;
+      });
+
+      const bigCount = dayObj.exercises.filter(e => e.category === 'Otot Besar').length;
+      const smallCount = dayObj.exercises.filter(e => e.category === 'Otot Kecil').length;
+
+      main.innerHTML = `
+        <!-- Kartu Ringkasan Sesi Hari Ini -->
+        <section class="rounded-3xl bg-gradient-to-br from-navy-800 to-navy-850 border border-slate-700/80 p-4 shadow-lg">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-teal-400 uppercase tracking-wider">${dayObj.fullDay}</span>
+                <span class="text-slate-600">•</span>
+                <span class="text-xs font-mono text-slate-400">${dayObj.duration}</span>
+              </div>
+              <h2 class="text-lg font-extrabold text-white leading-snug">${dayObj.title}</h2>
+              <p class="text-xs text-slate-400 mt-0.5">${dayObj.subtitle}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="inline-block font-mono text-sm font-extrabold ${stats.percent === 100 ? 'text-emerald-400' : 'text-teal-400'}">${stats.done}/${stats.total}</span>
+              <span class="block text-[10px] text-slate-400">Gerakan</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar Harian -->
+          <div class="mt-3 w-full h-2 bg-navy-950 rounded-full overflow-hidden">
+            <div class="h-full ${stats.percent === 100 ? 'bg-emerald-400' : 'bg-teal-400'} rounded-full transition-all duration-300" style="width: ${stats.percent}%"></div>
+          </div>
+
+          <!-- Info Ringkas Otot Besar vs Kecil -->
+          <div class="mt-3 pt-3 border-t border-slate-700/60 flex items-center justify-between text-[11px]">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 text-blue-300 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-blue-400"></span> ${bigCount} Otot Besar
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-purple-300 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-purple-400"></span> ${smallCount} Otot Kecil
+              </span>
+            </div>
+            <span class="text-slate-400 font-medium">${appState.mode === 'noBench' ? '🏠 Rumah' : '🏋️ Gym'}</span>
+          </div>
+        </section>
+
+        <!-- Filter Kategori Otot -->
+        <section class="grid grid-cols-3 gap-2" aria-label="Filter Kategori Otot">
+          <button onclick="setMuscleFilter('all')" class="tap-scale py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+            appState.muscleFilter === 'all'
+              ? 'bg-slate-100 text-navy-950 border-white shadow'
+              : 'bg-navy-850 text-slate-300 border-slate-800 hover:border-slate-700'
+          }">
+            Semua (${dayObj.exercises.length})
+          </button>
+
+          <button onclick="setMuscleFilter('Otot Besar')" class="tap-scale py-2 px-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all ${
+            appState.muscleFilter === 'Otot Besar'
+              ? 'bg-blue-500 text-white border-blue-400 shadow shadow-blue-500/25'
+              : 'bg-blue-500/10 text-blue-300 border-blue-500/30 hover:bg-blue-500/20'
+          }">
+            <span class="w-2 h-2 rounded-full ${appState.muscleFilter === 'Otot Besar' ? 'bg-white' : 'bg-blue-400'}"></span>
+            Otot Besar
+          </button>
+
+          <button onclick="setMuscleFilter('Otot Kecil')" class="tap-scale py-2 px-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all ${
+            appState.muscleFilter === 'Otot Kecil'
+              ? 'bg-purple-500 text-white border-purple-400 shadow shadow-purple-500/25'
+              : 'bg-purple-500/10 text-purple-300 border-purple-500/30 hover:bg-purple-500/20'
+          }">
+            <span class="w-2 h-2 rounded-full ${appState.muscleFilter === 'Otot Kecil' ? 'bg-white' : 'bg-purple-400'}"></span>
+            Otot Kecil
+          </button>
+        </section>
+
+        <!-- Daftar Kartu Gerakan -->
+        <section class="space-y-3">
+          ${filteredExercises.length === 0 ? `
+            <div class="text-center py-8 px-4 rounded-2xl bg-navy-850 border border-slate-800">
+              <p class="text-sm text-slate-400">Tidak ada gerakan pada kategori filter ini.</p>
+            </div>
+          ` : filteredExercises.map((ex, idx) => renderExerciseCard(ex, idx)).join('')}
+        </section>
+      `;
+    }
+
+    function renderExerciseCard(ex, idx) {
+      const variant = appState.mode === 'noBench' ? ex.noBench : ex.withBench;
+      const isDone = !!appState.completed[ex.id];
+      const savedWeight = appState.weights[ex.id] || '';
+      const isBigMuscle = ex.category === 'Otot Besar';
+
+      // Badge warna kategori otot (Biru = Otot Besar, Ungu = Otot Kecil)
+      const badgeClass = isBigMuscle
+        ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+        : 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+
+      const cardStateClass = isDone
+        ? 'bg-emerald-950/25 border-emerald-500/40'
+        : 'bg-navy-850 border-slate-800 hover:border-slate-700';
+
+      return `
+        <article class="rounded-2xl border p-4 transition-all duration-200 ${cardStateClass}">
+          <!-- Baris Atas: Badge Otot & Tombol Ceklist -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${isBigMuscle ? 'bg-blue-400' : 'bg-purple-400'}"></span>
+                  ${ex.category}
+                </span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                  ${ex.muscle}
+                </span>
+              </div>
+
+              <h3 class="text-[15px] font-bold leading-snug ${isDone ? 'text-emerald-300 line-through decoration-emerald-500/60' : 'text-white'}">
+                ${variant.name}
+              </h3>
+
+              <!-- Posisi / Alat Bantu Rumah -->
+              <p class="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span>${variant.prop}</span>
+              </p>
+            </div>
+
+            <!-- Tombol Ceklist Besar Ramah Jempol -->
+            <button onclick="toggleExerciseDone('${ex.id}')" aria-label="Tandai ${variant.name} selesai" class="tap-scale shrink-0 w-12 h-12 rounded-2xl flex flex-col items-center justify-center border transition-all ${
+              isDone
+                ? 'bg-emerald-500 border-emerald-400 text-navy-950 shadow-lg shadow-emerald-500/25'
+                : 'bg-navy-900 border-slate-700 text-slate-400 hover:border-teal-500 hover:text-teal-400'
+            }">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Tips Eksekusi Singkat -->
+          <p class="mt-2.5 text-xs text-slate-400 leading-relaxed bg-navy-900/60 rounded-xl px-3 py-2 border border-slate-800/80">
+            💡 ${variant.tip}
+          </p>
+
+          <!-- Grid Parameter Latihan: Set, Repetisi, Beban (kg), & Tombol Timer -->
+          <div class="mt-3 pt-3 border-t border-slate-800/90 grid grid-cols-12 gap-2 items-center">
+            <!-- Set x Reps -->
+            <div class="col-span-5 bg-navy-900 rounded-xl px-2.5 py-2 border border-slate-800">
+              <span class="block text-[10px] text-slate-400 font-medium">Target Set & Rep</span>
+              <span class="font-mono text-xs font-bold text-white">${ex.sets} Set × ${ex.reps}</span>
+            </div>
+
+            <!-- Input Beban (kg) -->
+            <div class="col-span-4 bg-navy-900 rounded-xl px-2.5 py-1.5 border border-slate-800 focus-within:border-teal-500">
+              <label for="weight-${ex.id}" class="block text-[10px] text-slate-400 font-medium">Beban (kg)</label>
+              <div class="flex items-center">
+                <input
+                  id="weight-${ex.id}"
+                  type="number"
+                  inputmode="decimal"
+                  step="0.5"
+                  min="0"
+                  placeholder="0"
+                  value="${savedWeight}"
+                  oninput="updateExerciseWeight('${ex.id}', this.value)"
+                  class="w-full bg-transparent font-mono text-xs font-bold text-teal-300 focus:outline-none placeholder:text-slate-600"
+                />
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">kg</span>
+              </div>
+            </div>
+
+            <!-- Tombol Mulai Timer Istirahat Sesuai Gerakan -->
+            <button onclick="startTimer(${ex.restSec})" class="tap-scale col-span-3 h-full rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/30 px-2 py-2 flex flex-col items-center justify-center text-teal-300" title="Mulai Timer Istirahat ${ex.restLabel}">
+              <span class="text-[10px] font-semibold leading-none mb-1">Rest</span>
+              <span class="font-mono text-xs font-bold leading-none">${ex.restSec}s</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSummaryView() {
+      const weekly = getWeeklyStats();
+      const main = document.getElementById('mainContent');
+
+      const totalSets = weekly.bigMuscleSetsTotal + weekly.smallMuscleSetsTotal;
+      const bigPercent = totalSets > 0 ? Math.round((weekly.bigMuscleSetsTotal / totalSets) * 100) : 0;
+      const smallPercent = 100 - bigPercent;
+
+      main.innerHTML = `
+        <!-- Kartu Progres Total Minggu Ini -->
+        <section class="rounded-3xl bg-gradient-to-br from-navy-800 to-navy-850 border border-slate-700/80 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">Rekap Mingguan</h2>
+              <p class="text-xs text-slate-400">Ringkasan ceklist & volume set otot</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center font-mono text-sm font-extrabold text-teal-400">
+              ${weekly.percent}%
+            </div>
+          </div>
+
+          <div class="w-full h-3 bg-navy-950 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-300" style="width: ${weekly.percent}%"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div class="bg-navy-900/90 rounded-2xl p-3 border border-slate-800">
+              <span class="text-[11px] text-slate-400 block">Item Selesai</span>
+              <span class="font-mono text-lg font-extrabold text-white">${weekly.doneItems} <span class="text-xs font-normal text-slate-400">/ ${weekly.totalItems}</span></span>
+            </div>
+            <div class="bg-navy-900/90 rounded-2xl p-3 border border-slate-800">
+              <span class="text-[11px] text-slate-400 block">Set Terlaksana</span>
+              <span class="font-mono text-lg font-extrabold text-teal-400">${weekly.bigMuscleSetsDone + weekly.smallMuscleSetsDone} <span class="text-xs font-normal text-slate-400">/ ${totalSets} set</span></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Perbandingan Volume Set: Otot Besar vs Otot Kecil -->
+        <section class="rounded-3xl bg-navy-850 border border-slate-800 p-5 space-y-3.5">
+          <div>
+            <h3 class="text-sm font-bold text-white">Distribusi Volume Otot Besar vs Kecil</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Total ${totalSets} set latihan per minggu (5 hari aktif)</p>
+          </div>
+
+          <!-- Bar Perbandingan -->
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-navy-950">
+            <div class="bg-blue-500 h-full" style="width: ${bigPercent}%" title="Otot Besar ${bigPercent}%"></div>
+            <div class="bg-purple-500 h-full" style="width: ${smallPercent}%" title="Otot Kecil ${smallPercent}%"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-blue-500/10 border border-blue-500/30 p-3">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-blue-300 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+                <span>Otot Besar (${bigPercent}%)</span>
+              </div>
+              <p class="font-mono text-base font-extrabold text-white">${weekly.bigMuscleSetsDone} / ${weekly.bigMuscleSetsTotal} <span class="text-xs font-normal text-slate-400">set</span></p>
+              <p class="text-[11px] text-slate-400 mt-1">Dada, Punggung, Paha Depan, Paha Belakang, Bokong</p>
+            </div>
+
+            <div class="rounded-2xl bg-purple-500/10 border border-purple-500/30 p-3">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-purple-300 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                <span>Otot Kecil (${smallPercent}%)</span>
+              </div>
+              <p class="font-mono text-base font-extrabold text-white">${weekly.smallMuscleSetsDone} / ${weekly.smallMuscleSetsTotal} <span class="text-xs font-normal text-slate-400">set</span></p>
+              <p class="text-[11px] text-slate-400 mt-1">Bahu, Triceps, Biceps, Traps, Betis, Core</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rincian Progres Harian (Senin - Minggu) -->
+        <section class="rounded-3xl bg-navy-850 border border-slate-800 p-5 space-y-3">
+          <h3 class="text-sm font-bold text-white">Rincian Harian (Senin – Minggu)</h3>
+          <div class="space-y-2.5">
+            ${SCHEDULE_DATA.map(day => {
+              const s = getDayStats(day);
+              const isComplete = s.percent === 100;
+              return `
+                <div onclick="selectDay('${day.dayId}')" class="tap-scale cursor-pointer rounded-2xl bg-navy-900/90 hover:bg-navy-900 border border-slate-800 p-3 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                      isComplete
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        : day.isRest
+                          ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                          : 'bg-navy-800 text-slate-300 border border-slate-700'
+                    }">
+                      ${day.shortDay}
+                    </div>
+                    <div class="truncate">
+                      <p class="text-xs font-bold text-white truncate">${day.title}</p>
+                      <p class="text-[11px] text-slate-400 truncate">${day.subtitle}</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    <span class="font-mono text-xs font-bold ${isComplete ? 'text-emerald-400' : 'text-slate-300'}">${s.percent}%</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- Tombol Reset Ceklist Minggu Ini -->
+        <section class="rounded-3xl bg-navy-850 border border-slate-800 p-5 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Siklus Minggu Baru</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Kosongkan tanda ceklist untuk minggu baru tanpa menghapus riwayat beban (kg) terakhir Anda.</p>
+          </div>
+          <button onclick="openResetModal()" class="tap-scale w-full py-3.5 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+            <span>Reset Ceklist Minggu Ini</span>
+          </button>
+        </section>
+
+        <!-- Panduan Add to Home Screen -->
+        <section class="rounded-2xl bg-teal-500/10 border border-teal-500/25 p-4 text-xs text-slate-300 space-y-1">
+          <p class="font-bold text-teal-300">📱 Cara Pasang di Layar Utama HP:</p>
+          <p class="leading-relaxed text-slate-300">
+            Buka menu browser HP Anda (ikon <strong>⋮</strong> di Chrome Android atau ikon <strong>Share</strong> di Safari iPhone), lalu pilih <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong> agar bisa dibuka layar penuh seperti aplikasi asli.
+          </p>
+        </section>
+      `;
+    }
+
+    function renderAll() {
+      renderHeader();
+      if (appState.activeView === 'workout') {
+        renderWorkoutView();
+      } else {
+        renderSummaryView();
+      }
+    }
+
+    // Inisialisasi saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      // Otomatis geser tab hari aktif agar terlihat di layar HP
+      const activeTab = document.querySelector(`[data-day="${appState.selectedDayId}"]`);
+      if (activeTab) {
+        activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+  </script>
+</body>
+</html>
